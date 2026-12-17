@@ -3,7 +3,65 @@ package data
 import (
 	"database/sql"
 	"encoding/json"
+	"fmt"
+	"os"
+	"strings"
 )
+
+// A column in a cat-alog's table.
+type Column struct {
+	Key   string // Key into a Row.
+	Title string // What the column header says.
+	Width int    // How wide the column is, in cells.
+}
+
+// A row of a cat-alog, already formatted for display.
+type Row map[string]string
+
+// Every cat-alog Кошка knows how to read.
+type Catalog interface {
+	Name() string                       // "Pulsars": the name on the tab.
+	Noun() string                       // "pulsars": used in the footer and "No pulsars found."
+	Columns() []Column                  // The columns shown in the table.
+	Legend() string                     // What the columns mean.
+	Search(Query string) ([]Row, error) // Formatted rows matching the query.
+	Records(Query string) (any, error)  // Full records matching the query, for saving.
+}
+
+// The pattern for a case-insensitive "contains" search.
+func Like(Query string) string {
+	Query = strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(strings.TrimSpace(Query))
+	return "%" + Query + "%"
+}
+
+// Save whatever a cat-alog finds to a JSON file.
+func SaveSearch(C Catalog, Query, Path string) error {
+	Records, err := C.Records(Query)
+	if err != nil {
+		return err
+	}
+	Bytes, err := json.MarshalIndent(Records, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(Path, Bytes, 0o644)
+}
+
+// Format a nullable float for display; missing values are left blank.
+func (NF NullFloat) Format(Verb string) string {
+	if !NF.Valid {
+		return ""
+	}
+	return fmt.Sprintf(Verb, NF.Float64)
+}
+
+// Format a nullable string for display; missing values are left blank.
+func (NS NullString) Format() string {
+	if !NS.Valid {
+		return ""
+	}
+	return NS.String
+}
 
 type NullBool struct{ sql.NullBool }
 type NullInt struct{ sql.NullInt64 }

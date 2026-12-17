@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+
 	"github.com/astrogewgaw/koshka/data"
 	"github.com/evertras/bubble-table/table"
 
@@ -11,48 +12,47 @@ import (
 
 type SearchMsg []table.Row
 
-func DataIntoTable(search string) []table.Row {
-	var rows []table.Row
-	psrs := data.SearchPulsars(search)
-	for _, psr := range psrs {
-		rows = append(
-			rows,
-			table.NewRow(
-				table.RowData{
-					"PSRJ": psr.PSRJ.String,
-					"P0":   fmt.Sprintf("%f", psr.P0.Float64),
-					"P1":   fmt.Sprintf("%.3e", psr.P1.Float64),
-					"DM":   fmt.Sprintf("%.3f", psr.DM.Float64),
-					"GL":   fmt.Sprintf("%.3f", psr.GL.Float64),
-					"GB":   fmt.Sprintf("%.3f", psr.GB.Float64),
-				}).WithStyle(TableRowNormalStyle))
+// Turn whatever the cat-alog finds into table rows.
+func DataIntoTable(Cat data.Catalog, Search string) ([]table.Row, error) {
+	Found, err := Cat.Search(Search)
+	if err != nil {
+		return nil, err
 	}
-	return rows
+	Rows := make([]table.Row, 0, len(Found))
+	for _, Item := range Found {
+		Cells := table.RowData{}
+		for K, V := range Item {
+			Cells[K] = V
+		}
+		Rows = append(Rows, table.NewRow(Cells).WithStyle(TableRowNormalStyle))
+	}
+	return Rows, nil
 }
 
-func AllData() []table.Row { return DataIntoTable("") }
-
 func ApplySearch(C *Cat) tea.Cmd {
-	str := C.Finder.Value()
-	msg := SearchMsg(DataIntoTable(str))
-	cmd := func() tea.Msg { return msg }
-	return cmd
+	Cat, Str := C.Catalog, C.Finder.Value()
+	return func() tea.Msg {
+		Rows, err := DataIntoTable(Cat, Str)
+		if err != nil {
+			return HissMsg{err}
+		}
+		return SearchMsg(Rows)
+	}
 }
 
 func SaveSearch(C *Cat) {
-	str := C.Finder.Value()
-	psrs := data.GetPulsars(str)
-	data.SavePulsars(psrs)
+	Path := C.Catalog.Noun() + ".json"
+	if err := data.SaveSearch(C.Catalog, C.Finder.Value(), Path); err != nil {
+		C.Hiss(err)
+		return
+	}
+	C.Meow = fmt.Sprintf("Purr-served the search → %s", Path)
 }
 
-func CreateEmptyTable() table.Model {
-	cols := []table.Column{
-		table.NewColumn("PSRJ", "Name", 15),
-		table.NewColumn("P0", "P0", 15),
-		table.NewColumn("P1", "P1", 15),
-		table.NewColumn("DM", "DM", 15),
-		table.NewColumn("GL", "GL", 15),
-		table.NewColumn("GB", "GB", 15),
+func CreateEmptyTable(Cat data.Catalog) table.Model {
+	var Cols []table.Column
+	for _, Col := range Cat.Columns() {
+		Cols = append(Cols, table.NewColumn(Col.Key, Col.Title, Col.Width))
 	}
 
 	keys := table.DefaultKeyMap()
@@ -61,30 +61,29 @@ func CreateEmptyTable() table.Model {
 	keys.PageUp.SetKeys("left", "pgup")
 	keys.PageDown.SetKeys("right", "pgdown")
 
-	return table.New(cols).
+	return table.New(Cols).
 		Focused(true).
 		WithKeyMap(keys).
 		WithPageSize(10).
 		WithBaseStyle(TableStyle).
 		HeaderStyle(TableColumnStyle).
 		HighlightStyle(TableRowSelectedStyle).
-		SortByAsc("PSRJ")
+		SortByAsc(Cols[0].Key())
 }
-
-func CreateFilledTable() table.Model { return CreateEmptyTable().WithRows(AllData()) }
 
 func (C *Cat) UpdateFooter() {
 	C.Table = C.Table.WithStaticFooter(
 		TableFooterStyle.Render(
 			fmt.Sprintf(
-				"Pg. %d of %d | Total number of pulsars: %d.",
+				"Pg. %d of %d | Total number of %s: %d.",
 				C.Table.CurrentPage(),
 				C.Table.MaxPages(),
+				C.Catalog.Noun(),
 				C.Table.TotalRows())))
 }
 
 func (C *Cat) UpdateTable(Msg SearchMsg) {
-	C.Table = CreateEmptyTable().
+	C.Table = CreateEmptyTable(C.Catalog).
 		WithPageSize(C.TableRoom()).
 		WithRows(Msg)
 	C.UpdateFooter()

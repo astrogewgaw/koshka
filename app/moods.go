@@ -87,7 +87,7 @@ func (C *Cat) SearchMood(msg tea.Msg) tea.Cmd {
 		case key.Matches(msg, C.Paws.CancelSearching):
 			C.Mood = Browsing
 			C.MoodyPaws()
-			C.UpdateTable(AllData())
+			cmds = append(cmds, ApplySearch(C))
 		}
 	}
 

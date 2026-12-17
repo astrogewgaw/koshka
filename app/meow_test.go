@@ -10,44 +10,52 @@ import (
 )
 
 func TestMain(M *testing.M) {
-	// The cat still looks for its food bowl relative to the repo root.
-	if err := os.Chdir(".."); err != nil {
+	// Keep the test cat's den away from the real one.
+	Den, err := os.MkdirTemp("", "koshka-den-*")
+	if err != nil {
 		panic(err)
 	}
-	os.Exit(M.Run())
+	os.Setenv("XDG_CACHE_HOME", Den)
+	Code := M.Run()
+	os.RemoveAll(Den)
+	os.Exit(Code)
 }
 
 // Poke the cat with a message, and run whatever command it hands back.
 func Poke(T *testing.T, C Cat, Msg tea.Msg) Cat {
 	T.Helper()
 	Model, Cmd := C.Update(Msg)
-	C = Model.(Cat)
-	for _, Next := range Unbatch(Cmd) {
-		if Next == nil {
-			continue
-		}
-		switch Out := Next().(type) {
-		case SearchMsg:
-			Model, _ = C.Update(Out)
+	return Follow(T, Model.(Cat), Cmd)
+}
+
+// Run the commands the cat hands back, feeding their results back to it.
+func Follow(T *testing.T, C Cat, Cmd tea.Cmd) Cat {
+	T.Helper()
+	for _, Msg := range Unbatch(Cmd) {
+		switch Msg.(type) {
+		case SearchMsg, HissMsg:
+			Model, _ := C.Update(Msg)
 			C = Model.(Cat)
 		}
 	}
 	return C
 }
 
-// Unbatch flattens nested batched commands, skipping blinking cursors.
-func Unbatch(Cmd tea.Cmd) []tea.Cmd {
+// Run a command, flattening batches, and collect what comes back.
+func Unbatch(Cmd tea.Cmd) []tea.Msg {
 	if Cmd == nil {
 		return nil
 	}
-	var Cmds []tea.Cmd
-	if Batch, ok := Cmd().(tea.BatchMsg); ok {
-		for _, Inner := range Batch {
-			Cmds = append(Cmds, Unbatch(Inner)...)
-		}
-		return Cmds
+	Msg := Cmd()
+	Batch, ok := Msg.(tea.BatchMsg)
+	if !ok {
+		return []tea.Msg{Msg}
 	}
-	return []tea.Cmd{Cmd}
+	var Msgs []tea.Msg
+	for _, Inner := range Batch {
+		Msgs = append(Msgs, Unbatch(Inner)...)
+	}
+	return Msgs
 }
 
 func Press(Code rune, Mod tea.KeyMod) tea.KeyPressMsg {
@@ -65,7 +73,13 @@ func Screen(C Cat) string { return ansi.Strip(C.View().Content) }
 
 func Awake(T *testing.T) Cat {
 	T.Helper()
-	return Poke(T, Кошка(), tea.WindowSizeMsg{Width: 120, Height: 40})
+	C := Кошка()
+	C = Follow(T, C, C.Init())
+	C = Poke(T, C, tea.WindowSizeMsg{Width: 120, Height: 40})
+	if C.Meow != "" {
+		T.Fatalf("the cat woke up grumpy: %s", C.Meow)
+	}
+	return C
 }
 
 func TestTheCatStretchesBeforeSizing(T *testing.T) {

@@ -1,0 +1,112 @@
+package data
+
+import (
+	"crypto/sha256"
+	_ "embed"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sync"
+
+	"github.com/glebarez/sqlite"
+	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
+)
+
+// The litter box: every cat-alog lives in this one SQLite database, baked into the binary.
+//
+//go:embed koshka.db
+var EmbeddedLitter []byte
+
+var (
+	LitterPath string // Set this to use some other database instead.
+	litterOnce sync.Once
+	litterDB   *gorm.DB
+	litterErr  error
+)
+
+// Where the cat keeps its things: ~/.cache/koshka on Linux.
+func Den() (string, error) {
+	Cache, err := os.UserCacheDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(Cache, "koshka"), nil
+}
+
+// Where `koshka hunt` drops freshly caught cat-alogs.
+func FreshLitterPath() (string, error) {
+	Dir, err := Den()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(Dir, "koshka.db"), nil
+}
+
+// SQLite needs a file, so the embedded litter is unpacked into the den once.
+// The file name carries the hash of the data, so a new release never reads stale litter.
+func unpackEmbeddedLitter() (string, error) {
+	Dir, err := Den()
+	if err != nil {
+		return "", err
+	}
+	Sum := sha256.Sum256(EmbeddedLitter)
+	Path := filepath.Join(Dir, fmt.Sprintf("litter-%x.db", Sum[:6]))
+	if _, err := os.Stat(Path); err == nil {
+		return Path, nil
+	}
+	if err := os.MkdirAll(Dir, 0o755); err != nil {
+		return "", err
+	}
+	Tmp, err := os.CreateTemp(Dir, "litter-*.tmp")
+	if err != nil {
+		return "", err
+	}
+	defer os.Remove(Tmp.Name())
+	if _, err := Tmp.Write(EmbeddedLitter); err != nil {
+		Tmp.Close()
+		return "", err
+	}
+	if err := Tmp.Close(); err != nil {
+		return "", err
+	}
+	return Path, os.Rename(Tmp.Name(), Path)
+}
+
+// Which litter box to use: an explicit one, then a freshly hunted one, then the embedded one.
+func ChooseLitter() (string, error) {
+	if LitterPath != "" {
+		if _, err := os.Stat(LitterPath); err != nil {
+			return "", fmt.Errorf("no litter box at %s: %w", LitterPath, err)
+		}
+		return LitterPath, nil
+	}
+	if Fresh, err := FreshLitterPath(); err == nil {
+		if _, err := os.Stat(Fresh); err == nil {
+			return Fresh, nil
+		}
+	}
+	return unpackEmbeddedLitter()
+}
+
+// Open a database quietly, the way cats do everything.
+func OpenQuietly(Path string) (*gorm.DB, error) {
+	return gorm.Open(
+		sqlite.Open(Path),
+		&gorm.Config{
+			PrepareStmt:            true,
+			SkipDefaultTransaction: true,
+			Logger:                 logger.Default.LogMode(logger.Silent),
+		})
+}
+
+// The one shared connection to the litter box, opened on first use.
+func Litterbox() (*gorm.DB, error) {
+	litterOnce.Do(func() {
+		var Path string
+		if Path, litterErr = ChooseLitter(); litterErr == nil {
+			litterDB, litterErr = OpenQuietly(Path)
+		}
+	})
+	return litterDB, litterErr
+}

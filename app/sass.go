@@ -1,6 +1,10 @@
 package app
 
-import lip "charm.land/lipgloss/v2"
+import (
+	"fmt"
+
+	lip "charm.land/lipgloss/v2"
+)
 
 // A few size constants. Since lipgloss v2, widths and heights include the borders.
 const (
@@ -79,12 +83,7 @@ var (
 	CommentsStyle = lip.NewStyle().
 			Foreground(lip.Color(C2)).
 			BorderForeground(lip.Color(C2)).
-			BorderStyle(lip.RoundedBorder()).
-			SetString(
-			"P: Period, in seconds.\n" +
-				"DM: Dispersion Measure, in pc per cm³\n" +
-				"P1: Period derivative; dimensionless.\n" +
-				"GL/GB: Galactic coordinates, in degrees.")
+			BorderStyle(lip.RoundedBorder())
 
 	MoodyBarStyle = lip.NewStyle().
 			Foreground(lip.Color(C0)).
@@ -113,7 +112,7 @@ func (C Cat) TableView() string {
 	if C.Table.TotalRows() != 0 {
 		txt = C.Table.View()
 	} else {
-		txt = "No pulsars found."
+		txt = fmt.Sprintf("No %s found.", C.Catalog.Noun())
 	}
 
 	return ConsoleStyle.Render(
@@ -142,7 +141,7 @@ func (C Cat) CommentsView() string {
 		Height(FHH).
 		Align(lip.Right).
 		Width(C.W - lip.Width(C.HelpView())).
-		String()
+		Render(C.Catalog.Legend())
 }
 
 func (C Cat) MoodyBar() string {
@@ -153,5 +152,12 @@ func (C Cat) MoodyBar() string {
 				lip.Top,
 				MoodyStyle.
 					Width(C.W).
-					Render(C.Mood.String())))
+					Render(C.Mood.String()+C.Remark())))
+}
+
+func (C Cat) Remark() string {
+	if C.Meow == "" {
+		return ""
+	}
+	return " · " + C.Meow
 }

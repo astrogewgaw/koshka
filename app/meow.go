@@ -4,6 +4,7 @@ import (
 	"charm.land/bubbles/v2/help"
 	"charm.land/bubbles/v2/key"
 	"charm.land/bubbles/v2/textinput"
+	"github.com/astrogewgaw/koshka/data"
 	"github.com/evertras/bubble-table/table"
 
 	tea "charm.land/bubbletea/v2"
@@ -56,6 +57,9 @@ type Cat struct {
 	Author  string
 	Website string
 
+	Meow    string // A passing remark from the cat, shown in the status bar.
+	Catalog data.Catalog
+
 	Mood   Mood
 	Paws   Paws
 	Help   help.Model
@@ -65,20 +69,29 @@ type Cat struct {
 
 // The default application state.
 func Кошка() Cat {
-	return Cat{
+	C := Cat{
 		Name:    "Кошка",
 		Author:  "Ujjwal Panda",
 		Website: "https://github.com/astrogewgaw/koshka",
+
+		Catalog: data.Pulsars{},
 
 		Mood:   Browsing,
 		Help:   help.New(),
 		Paws:   CreatePaws(),
 		Finder: CreateFinder(),
-		Table:  CreateFilledTable(),
 	}
+	C.Table = CreateEmptyTable(C.Catalog)
+	return C
 }
 
-func (C Cat) Init() tea.Cmd { return nil }
+// The cat hisses when something goes wrong.
+type HissMsg struct{ Err error }
+
+func (C *Cat) Hiss(err error) { C.Meow = "Hiss! " + err.Error() }
+
+// Fetch every row of the cat-alog, off the main loop.
+func (C Cat) Init() tea.Cmd { return ApplySearch(&C) }
 
 func (C Cat) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmds []tea.Cmd
@@ -102,6 +115,9 @@ func (C Cat) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case SearchMsg:
 		C.UpdateTable(msg)
+		return C, nil
+	case HissMsg:
+		C.Hiss(msg.Err)
 		return C, nil
 	}
 

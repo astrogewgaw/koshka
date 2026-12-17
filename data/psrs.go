@@ -1,14 +1,5 @@
 package data
 
-import (
-	"encoding/json"
-	"fmt"
-	"gorm.io/driver/sqlite"
-	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
-	"os"
-)
-
 type Pulsar struct {
 	ID           int64
 	PSRJ         NullString
@@ -398,39 +389,61 @@ type PulsarAPI struct {
 	GB   NullFloat
 }
 
-func GetPulsars(Name string) []Pulsar {
-	db, _ := gorm.Open(
-		sqlite.Open("./data/pulsars.db"),
-		&gorm.Config{
-			PrepareStmt:            true,
-			SkipDefaultTransaction: true,
-			Logger:                 logger.Default.LogMode(logger.Silent),
-		})
-	Pulsars := make([]Pulsar, 0)
-	db.Model(&Pulsar{}).Where("PSRJ LIKE ?", fmt.Sprintf("%%%s%%", Name)).Find(&Pulsars)
-	return Pulsars
+// The ATNF Pulsar Catalogue: the first cat in the litter.
+type Pulsars struct{}
+
+func (Pulsars) Name() string { return "Pulsars" }
+func (Pulsars) Noun() string { return "pulsars" }
+
+func (Pulsars) Columns() []Column {
+	return []Column{
+		{"PSRJ", "Name", 15},
+		{"P0", "P0", 15},
+		{"P1", "P1", 15},
+		{"DM", "DM", 15},
+		{"GL", "GL", 15},
+		{"GB", "GB", 15},
+	}
 }
 
-func SavePulsars(Pulsars []Pulsar) {
-	file, _ := os.Create("pulsars.json")
-	defer file.Close()
-
-	bytes, _ := json.Marshal(Pulsars)
-	str := string(bytes)
-
-	file.WriteString(str)
-	file.Sync()
+func (Pulsars) Legend() string {
+	return "P0: Period, in seconds.\n" +
+		"DM: Dispersion Measure, in pc per cm³\n" +
+		"P1: Period derivative; dimensionless.\n" +
+		"GL/GB: Galactic coordinates, in degrees."
 }
 
-func SearchPulsars(Name string) []PulsarAPI {
-	db, _ := gorm.Open(
-		sqlite.Open("./data/pulsars.db"),
-		&gorm.Config{
-			PrepareStmt:            true,
-			SkipDefaultTransaction: true,
-			Logger:                 logger.Default.LogMode(logger.Silent),
+func (Pulsars) sniff(Query string, Into any) error {
+	DB, err := Litterbox()
+	if err != nil {
+		return err
+	}
+	return DB.Model(&Pulsar{}).
+		Where("PSRJ LIKE ? ESCAPE '\\'", Like(Query)).
+		Find(Into).Error
+}
+
+func (P Pulsars) Search(Query string) ([]Row, error) {
+	var Found []PulsarAPI
+	if err := P.sniff(Query, &Found); err != nil {
+		return nil, err
+	}
+	Rows := make([]Row, 0, len(Found))
+	for _, Psr := range Found {
+		Rows = append(Rows, Row{
+			"PSRJ": Psr.PSRJ.Format(),
+			"P0":   Psr.P0.Format("%f"),
+			"P1":   Psr.P1.Format("%.3e"),
+			"DM":   Psr.DM.Format("%.3f"),
+			"GL":   Psr.GL.Format("%.3f"),
+			"GB":   Psr.GB.Format("%.3f"),
 		})
-	Pulsars := make([]PulsarAPI, 0)
-	db.Model(&Pulsar{}).Where("PSRJ LIKE ?", fmt.Sprintf("%%%s%%", Name)).Find(&Pulsars)
-	return Pulsars
+	}
+	return Rows, nil
+}
+
+func (P Pulsars) Records(Query string) (any, error) {
+	Found := make([]Pulsar, 0)
+	err := P.sniff(Query, &Found)
+	return Found, err
 }
