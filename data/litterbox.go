@@ -71,7 +71,18 @@ func unpackEmbeddedLitter() (string, error) {
 	if err := Tmp.Close(); err != nil {
 		return "", err
 	}
-	return Path, os.Rename(Tmp.Name(), Path)
+	if err := os.Rename(Tmp.Name(), Path); err != nil {
+		return "", err
+	}
+	// Litter from older releases is no longer needed.
+	if Old, err := filepath.Glob(filepath.Join(Dir, "litter-*.db")); err == nil {
+		for _, O := range Old {
+			if O != Path {
+				os.Remove(O)
+			}
+		}
+	}
+	return Path, nil
 }
 
 // Which litter box to use: an explicit one, then a freshly hunted one, then the embedded one.

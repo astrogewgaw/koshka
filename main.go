@@ -1,5 +1,13 @@
 package main
 
-import "github.com/astrogewgaw/koshka/app"
+import (
+	"os"
 
-func main() { app.TheCatMeows() }
+	"github.com/astrogewgaw/koshka/app"
+)
+
+func main() {
+	if err := app.Whiskers(); err != nil {
+		os.Exit(1)
+	}
+}

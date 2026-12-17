@@ -273,6 +273,9 @@ func Derive(P *data.Pulsar) {
 		Pos := data.PositionFromDegrees(RA, Dec)
 		P.RAJ, P.DECJ = Pos.RAJ, Pos.DECJ
 	}
+	if P.DECJ.Valid && !strings.HasPrefix(P.DECJ.String, "-") && !strings.HasPrefix(P.DECJ.String, "+") {
+		P.DECJ.String = "+" + P.DECJ.String // Northern declinations always get their sign.
+	}
 	if P.RAJ.Valid && P.DECJ.Valid {
 		if Pos, err := data.PositionFromSexagesimal(P.RAJ.String, P.DECJ.String); err == nil {
 			P.RAJD, P.DECJD = Pos.RAJD, Pos.DECJD

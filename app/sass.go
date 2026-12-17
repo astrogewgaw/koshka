@@ -48,7 +48,7 @@ var (
 	SearchCursorColor = lip.Color(C1)
 	ActiveDotStyle    = lip.NewStyle()
 	InactiveDotStyle  = lip.NewStyle()
-	SpinnerStyle      = lip.NewStyle()
+	SpinnerStyle      = lip.NewStyle().Foreground(lip.Color(C1))
 
 	ConsoleStyle = lip.NewStyle().
 			Foreground(lip.Color(C2)).

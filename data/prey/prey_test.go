@@ -69,6 +69,9 @@ func TestParsePsrcat(T *testing.T) {
 	}
 
 	Crab := ByName["J0534+2200"]
+	if Crab.DECJ.String != "+22:00:52.1927" {
+		T.Errorf("the Crab's declination should carry its sign: got %q", Crab.DECJ.String)
+	}
 	if Crab.PSRB.String != "B0531+21" {
 		T.Errorf("the Crab's B name: got %q", Crab.PSRB.String)
 	}
@@ -141,6 +144,9 @@ func TestParseMcGill(T *testing.T) {
 	Near(T, "P1", M.P1, 2.022e-12, 1e-9)
 	Near(T, "DIST", M.DIST, 3.6, 1e-9)
 	Near(T, "RAJD", M.RAJD, (1+46.0/60+22.407/3600)*15, 1e-9)
+	if M.RAJ.String != "01:46:22.407" || M.DECJ.String != "+61:45:03.19" {
+		T.Errorf("position: got %q %q", M.RAJ.String, M.DECJ.String)
+	}
 	if Magnetars[0].ASSOC.String != "SMC" {
 		T.Errorf("assoc: got %q", Magnetars[0].ASSOC.String)
 	}

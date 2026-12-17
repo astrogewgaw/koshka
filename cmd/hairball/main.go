@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"strings"
 
 	"github.com/astrogewgaw/koshka/data/prey"
 )
@@ -49,7 +50,7 @@ func main() {
 			fmt.Printf("🐾 Stalking %s...\n", E.Hunter.Name)
 		case E.Err != nil:
 			Failed = true
-			fmt.Printf("🙀 %s got away: %v\n", E.Hunter.Name, E.Err)
+			fmt.Printf("🙀 %s got away: %v\n", strings.ToUpper(E.Hunter.Name[:1])+E.Hunter.Name[1:], E.Err)
 		default:
 			fmt.Printf("😼 Caught %d %s (version %s).\n", E.Catch.Count, E.Hunter.Catalog, E.Catch.Version)
 		}

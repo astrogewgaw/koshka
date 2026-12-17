@@ -94,7 +94,10 @@ func ParseMcGill(R io.Reader) ([]data.Magnetar, error) {
 			ACTIVITY: data.SomeString(Row["Activity"]),
 			REF:      data.SomeString(Row["Ref_Time"]),
 		}
-		if Pos, err := data.PositionFromSexagesimal(Row["RA"], Row["Decl"]); err == nil {
+		// McGill writes "01 46 22.407"; everyone else writes "01:46:22.407".
+		RA := strings.Join(strings.Fields(Row["RA"]), ":")
+		Dec := strings.Join(strings.Fields(Row["Decl"]), ":")
+		if Pos, err := data.PositionFromSexagesimal(RA, Dec); err == nil {
 			M.Position = Pos
 		}
 		M.ID = int64(len(Magnetars) + 1)
