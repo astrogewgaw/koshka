@@ -1,12 +1,16 @@
 package app
 
 import (
+	"encoding/json"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	lip "charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/evertras/bubble-table/table"
 )
 
 func TestMain(M *testing.M) {
@@ -33,7 +37,7 @@ func Follow(T *testing.T, C Cat, Cmd tea.Cmd) Cat {
 	T.Helper()
 	for _, Msg := range Unbatch(Cmd) {
 		switch Msg.(type) {
-		case SearchMsg, HissMsg:
+		case SearchMsg, HissMsg, SavedMsg, PedigreeMsg:
 			Model, _ := C.Update(Msg)
 			C = Model.(Cat)
 		}
@@ -69,6 +73,12 @@ func Type(T *testing.T, C Cat, Text string) Cat {
 	return C
 }
 
+// How many rows the active tab holds.
+func Rows(C Cat) int { T := C.Table(); return T.TotalRows() }
+
+// Which page the active tab is on.
+func Page(C Cat) int { T := C.Table(); return T.CurrentPage() }
+
 func Screen(C Cat) string { return ansi.Strip(C.View().Content) }
 
 func Awake(T *testing.T) Cat {
@@ -95,7 +105,7 @@ func TestTheCatWakesUp(T *testing.T) {
 		T.Error("the cat should hide in the alt screen")
 	}
 	S := Screen(C)
-	for _, Want := range []string{"Кошка", "J0002+6216", "Browsing"} {
+	for _, Want := range []string{"Кошка", "Whole Litter", "Pulsars", "RRATs", "FRBs", "Magnetars", "LPTs", "Browsing objects"} {
 		if !strings.Contains(S, Want) {
 			T.Errorf("screen is missing %q", Want)
 		}
@@ -103,43 +113,143 @@ func TestTheCatWakesUp(T *testing.T) {
 	if Lines := strings.Count(S, "\n") + 1; Lines > 40 {
 		T.Errorf("the cat is too long: %d lines in a 40-line terminal", Lines)
 	}
+	for _, Line := range strings.Split(S, "\n") {
+		if W := lip.Width(Line); W > 120 {
+			T.Errorf("the cat is too wide: %d cells in a 120-cell terminal", W)
+			break
+		}
+	}
 }
 
-func TestTheCatSearches(T *testing.T) {
+func TestTheCatWanders(T *testing.T) {
+	C := Awake(T)
+	C = Poke(T, C, Press(tea.KeyTab, 0))
+	if C.Kitty().Name() != "Pulsars" {
+		T.Fatalf("Tab should go to the Pulsars tab, not %s", C.Kitty().Name())
+	}
+	S := Screen(C)
+	for _, Want := range []string{"J0002+6216", "Browsing pulsars", "ATNF 2.9.0", "Period, in seconds"} {
+		if !strings.Contains(S, Want) {
+			T.Errorf("the Pulsars tab is missing %q", Want)
+		}
+	}
+	C = Poke(T, C, Press(tea.KeyTab, tea.ModShift))
+	C = Poke(T, C, Press(tea.KeyTab, tea.ModShift))
+	if C.Kitty().Name() != "LPTs" {
+		T.Fatalf("Shift+Tab twice should wrap round to LPTs, not %s", C.Kitty().Name())
+	}
+	if !strings.Contains(Screen(C), "GPM J1839-10") {
+		T.Error("the LPTs tab should list GPM J1839-10")
+	}
+}
+
+func TestTheCatSearchesEverything(T *testing.T) {
 	C := Awake(T)
 	C = Poke(T, C, Press('f', tea.ModCtrl))
 	if C.Mood != Searching {
 		T.Fatal("Ctrl+F should put the cat in a searching mood")
 	}
-	C = Type(T, C, "J0437")
+	C = Type(T, C, "1935")
 	S := Screen(C)
-	if !strings.Contains(S, "J0437-4715") {
-		T.Error("search for J0437 should find J0437-4715")
-	}
-	if strings.Contains(S, "J0002+6216") {
-		T.Error("search for J0437 should hide J0002+6216")
+	for _, Want := range []string{"ASKAP J1935+2148", "Magnetars (1)", "LPTs (1)"} {
+		if !strings.Contains(S, Want) {
+			T.Errorf("searching for 1935 should show %q", Want)
+		}
 	}
 
+	// Every tab is searched, not just the one on show.
+	C = Poke(T, C, Press(tea.KeyTab, 0))
+	if !strings.Contains(Screen(C), "No pulsars found.") && Rows(C) == 0 {
+		T.Error("an empty tab should say so")
+	}
+
+	// Enter keeps the results, and lets the cat browse them.
+	C = Poke(T, C, Press(tea.KeyEnter, 0))
+	if C.Mood != Browsing || C.Finder.Value() != "1935" {
+		T.Fatalf("Enter should browse the results (mood %v, query %q)", C.Mood, C.Finder.Value())
+	}
+	C = Poke(T, C, Press(tea.KeyTab, 0))
+	C = Poke(T, C, Press(tea.KeyTab, 0))
+	C = Poke(T, C, Press(tea.KeyTab, 0))
+	if C.Kitty().Name() != "Magnetars" || Rows(C) != 1 {
+		T.Errorf("the Magnetars tab should still hold the one search result")
+	}
+
+	// Esc while browsing clears the search everywhere.
 	C = Poke(T, C, Press(tea.KeyEscape, 0))
-	if C.Mood != Browsing {
-		T.Fatal("Esc should calm the cat back to browsing")
+	if C.Finder.Value() != "" {
+		T.Fatal("Esc should clear the search")
+	}
+	if Rows(C) < 30 {
+		T.Errorf("clearing the search should bring every magnetar back, got %d", Rows(C))
+	}
+}
+
+func TestTheCatCancelsSearches(T *testing.T) {
+	C := Awake(T)
+	C = Poke(T, C, Press(tea.KeyTab, 0))
+	C = Poke(T, C, Press('f', tea.ModCtrl))
+	C = Type(T, C, "J0437")
+	S := Screen(C)
+	if !strings.Contains(S, "J0437-4715") || strings.Contains(S, "J0002+6216") {
+		T.Error("search for J0437 should find only J0437-4715")
+	}
+	C = Poke(T, C, Press(tea.KeyEscape, 0))
+	if C.Mood != Browsing || C.Finder.Value() != "" {
+		T.Fatal("Esc should cancel the search")
 	}
 	if !strings.Contains(Screen(C), "J0002+6216") {
 		T.Error("cancelling the search should bring every pulsar back")
 	}
 }
 
+func TestTheCatIgnoresStaleSearches(T *testing.T) {
+	C := Awake(T)
+	Before := Rows(C)
+	Model, _ := C.Update(SearchMsg{Query: "something old", Rows: make([][]table.Row, len(C.Litter))})
+	C = Model.(Cat)
+	if Rows(C) != Before {
+		T.Error("a search the cat has moved on from should be ignored")
+	}
+}
+
+func TestTheCatSavesSearches(T *testing.T) {
+	Dir := T.TempDir()
+	Here, _ := os.Getwd()
+	os.Chdir(Dir)
+	defer os.Chdir(Here)
+
+	C := Awake(T)
+	C = Poke(T, C, Press('f', tea.ModCtrl))
+	C = Type(T, C, "1935")
+	C = Poke(T, C, Press('s', tea.ModCtrl))
+	if !strings.HasPrefix(C.Meow, "Purr-served ") || !strings.HasSuffix(C.Meow, "objects → koshka.json") {
+		T.Fatalf("the cat should say what it saved, but said %q", C.Meow)
+	}
+	Bytes, err := os.ReadFile(filepath.Join(Dir, "koshka.json"))
+	if err != nil {
+		T.Fatal(err)
+	}
+	var Saved map[string][]map[string]any
+	if err := json.Unmarshal(Bytes, &Saved); err != nil {
+		T.Fatal(err)
+	}
+	if len(Saved["magnetars"]) != 1 || len(Saved["lpts"]) != 1 {
+		T.Errorf("koshka.json should hold one magnetar and one LPT, got %v", Saved)
+	}
+}
+
 func TestTheCatTurnsPages(T *testing.T) {
 	C := Awake(T)
-	if C.Table.CurrentPage() != 1 {
-		T.Fatalf("the cat should start on page 1, not %d", C.Table.CurrentPage())
+	if Page(C) != 1 {
+		T.Fatalf("the cat should start on page 1, not %d", Page(C))
 	}
 	C = Poke(T, C, Press(tea.KeyRight, 0))
-	if C.Table.CurrentPage() != 2 {
-		T.Errorf("→ should go to the next page, got page %d", C.Table.CurrentPage())
+	if Page(C) != 2 {
+		T.Errorf("→ should go to the next page, got page %d", Page(C))
 	}
 	C = Poke(T, C, Press(tea.KeyLeft, 0))
-	if C.Table.CurrentPage() != 1 {
-		T.Errorf("← should go back a page, got page %d", C.Table.CurrentPage())
+	if Page(C) != 1 {
+		T.Errorf("← should go back a page, got page %d", Page(C))
 	}
 }

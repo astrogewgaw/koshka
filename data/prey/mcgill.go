@@ -76,7 +76,7 @@ func ParseMcGill(R io.Reader) ([]data.Magnetar, error) {
 			continue
 		}
 		M := data.Magnetar{
-			NAME:     data.SomeString(Row["Name"]),
+			NAME:     data.SomeString(strings.TrimRight(Row["Name"], " #*")), // Drop footnote marks.
 			P0:       float(Row["Period"]),
 			P0_ERR:   float(Row["Period_Err"]),
 			P1:       float(Row["Pdot"]),

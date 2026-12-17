@@ -47,14 +47,18 @@ func (RRATs) Columns() []Column {
 
 func (RRATs) Legend() string {
 	return "P: Period, in seconds.\n" +
-		"Ṗ: Period derivative; dimensionless.\n" +
-		"DM: Dispersion Measure, in pc per cm³\n" +
+		"Ṗ: Period derivative.\n" +
+		"DM: Dispersion measure, in pc cm⁻³.\n" +
 		"Rate: Bursts per hour."
+}
+
+func (RRATs) Scent() Scent {
+	return Scent{Table: "rrats", Match: []string{"NAME"}, Name: "NAME", P0: "P0", DM: "DM", RAJ: "RAJ", DECJ: "DECJ"}
 }
 
 func (RRATs) Records(Query string) (any, error) {
 	Found := make([]RRAT, 0)
-	err := Sniff(&RRAT{}, &Found, Query, "NAME")
+	err := Sniff(RRATs{}.Scent(), &Found, Query)
 	return Found, err
 }
 

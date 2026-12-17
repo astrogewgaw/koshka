@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/astrogewgaw/koshka/data"
@@ -10,7 +11,21 @@ import (
 	lip "charm.land/lipgloss/v2"
 )
 
-type SearchMsg []table.Row
+// What a search across the whole litter found: one set of rows per tab.
+type SearchMsg struct {
+	Query string
+	Rows  [][]table.Row
+	Err   error
+}
+
+// The cat saved a search.
+type SavedMsg struct {
+	Path  string
+	Count int
+}
+
+// Where each cat-alog came from, keyed by table.
+type PedigreeMsg map[string]string
 
 // Turn whatever the cat-alog finds into table rows.
 func DataIntoTable(Cat data.Catalog, Search string) ([]table.Row, error) {
@@ -29,24 +44,63 @@ func DataIntoTable(Cat data.Catalog, Search string) ([]table.Row, error) {
 	return Rows, nil
 }
 
+// Search every cat-alog in the litter at once, off the main loop.
 func ApplySearch(C *Cat) tea.Cmd {
-	Cat, Str := C.Catalog, C.Finder.Value()
+	Litter, Query := C.Litter, C.Finder.Value()
 	return func() tea.Msg {
-		Rows, err := DataIntoTable(Cat, Str)
-		if err != nil {
-			return HissMsg{err}
+		Msg := SearchMsg{Query: Query, Rows: make([][]table.Row, len(Litter))}
+		var Errs []error
+		for i, K := range Litter {
+			Rows, err := DataIntoTable(K, Query)
+			if err != nil {
+				Errs = append(Errs, fmt.Errorf("%s: %w", K.Name(), err))
+			}
+			Msg.Rows[i] = Rows
 		}
-		return SearchMsg(Rows)
+		Msg.Err = errors.Join(Errs...)
+		return Msg
 	}
 }
 
-func SaveSearch(C *Cat) {
-	Path := C.Catalog.Noun() + ".json"
-	if err := data.SaveSearch(C.Catalog, C.Finder.Value(), Path); err != nil {
-		C.Hiss(err)
-		return
+// Save everything the search found, in every cat-alog, to one JSON file.
+func SaveSearch(C *Cat) tea.Cmd {
+	Litter, Query := data.WholeLitter{Kittens: data.Kittens()}, C.Finder.Value()
+	const Path = "koshka.json"
+	return func() tea.Msg {
+		Records, err := Litter.Records(Query)
+		if err == nil {
+			err = data.WriteJSON(Records, Path)
+		}
+		if err != nil {
+			return HissMsg{err}
+		}
+		return SavedMsg{Path: Path, Count: data.Count(Records)}
 	}
-	C.Meow = fmt.Sprintf("Purr-served the search → %s", Path)
+}
+
+// Find out where each cat-alog came from.
+func SniffPedigrees(Litter []data.Catalog) tea.Cmd {
+	return func() tea.Msg {
+		Pedigrees := PedigreeMsg{}
+		for _, K := range Litter {
+			Table := K.Scent().Table
+			if Table == "" {
+				continue
+			}
+			// An older litter box may not know its pedigree; that's fine.
+			if P, err := data.Pedigree(Table); err == nil && P.VERSION != "" {
+				Pedigrees[Table] = P.Breed()
+			}
+		}
+		return Pedigrees
+	}
+}
+
+func Plural(N int, Word string) string {
+	if N == 1 {
+		return Word
+	}
+	return Word + "s"
 }
 
 func CreateEmptyTable(Cat data.Catalog) table.Model {
@@ -60,32 +114,54 @@ func CreateEmptyTable(Cat data.Catalog) table.Model {
 	keys.RowDown.SetKeys("down")
 	keys.PageUp.SetKeys("left", "pgup")
 	keys.PageDown.SetKeys("right", "pgdown")
+	keys.ScrollLeft.SetKeys("shift+left")
+	keys.ScrollRight.SetKeys("shift+right")
 
 	return table.New(Cols).
-		Focused(true).
+		Focused(false).
 		WithKeyMap(keys).
 		WithPageSize(10).
 		WithBaseStyle(TableStyle).
 		HeaderStyle(TableColumnStyle).
 		HighlightStyle(TableRowSelectedStyle).
+		WithHorizontalFreezeColumnCount(1).
 		SortByAsc(Cols[0].Key())
 }
 
 func (C *Cat) UpdateFooter() {
-	C.Table = C.Table.WithStaticFooter(
+	T := C.Table()
+	C.SetTable(T.WithStaticFooter(
 		TableFooterStyle.Render(
 			fmt.Sprintf(
 				"Pg. %d of %d | Total number of %s: %d.",
-				C.Table.CurrentPage(),
-				C.Table.MaxPages(),
-				C.Catalog.Noun(),
-				C.Table.TotalRows())))
+				T.CurrentPage(),
+				T.MaxPages(),
+				C.Kitty().Noun(),
+				T.TotalRows()))))
 }
 
-func (C *Cat) UpdateTable(Msg SearchMsg) {
-	C.Table = CreateEmptyTable(C.Catalog).
-		WithPageSize(C.TableRoom()).
-		WithRows(Msg)
+// Fill every tab's table with what the search found.
+func (C *Cat) UpdateTables(Msg SearchMsg) {
+	if Msg.Query != C.Finder.Value() {
+		return // A stale search: the cat has moved on.
+	}
+	if Msg.Err != nil {
+		C.Hiss(Msg.Err)
+	}
+	for i, K := range C.Litter {
+		C.Tables[i] = CreateEmptyTable(K).WithRows(Msg.Rows[i])
+	}
+	C.MoodyPaws()
+	C.Resize()
+}
+
+// Fit every table to the terminal.
+func (C *Cat) Resize() {
+	for i := range C.Tables {
+		C.Tables[i] = C.Tables[i].
+			WithPageSize(C.TableRoom()).
+			WithMaxTotalWidth(max(C.W-2*BS, 20))
+	}
 	C.UpdateFooter()
 }
 
@@ -93,6 +169,7 @@ func (C *Cat) UpdateTable(Msg SearchMsg) {
 func (C Cat) TableRoom() int {
 	Room := C.H -
 		lip.Height(C.TitleBar()) -
+		lip.Height(C.LitterView()) -
 		lip.Height(C.FinderView()) -
 		lip.Height(C.HelpView()) -
 		lip.Height(C.MoodyBar()) -

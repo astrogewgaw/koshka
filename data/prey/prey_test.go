@@ -205,3 +205,19 @@ func TestGalactic(T *testing.T) {
 		T.Errorf("north Galactic pole: got b = %g", B)
 	}
 }
+
+func TestEquatorial(T *testing.T) {
+	// The ecliptic north pole sits at RA 18h, Dec +66.56°; the vernal equinox at the origin.
+	RA, Dec := data.Equatorial(0, 90)
+	if math.Abs(RA-270) > 1e-6 || math.Abs(Dec-(90-23.4392911)) > 1e-6 {
+		T.Errorf("ecliptic pole: got (%g, %g)", RA, Dec)
+	}
+	RA, Dec = data.Equatorial(0, 0)
+	if math.Abs(RA) > 1e-9 || math.Abs(Dec) > 1e-9 {
+		T.Errorf("vernal equinox: got (%g, %g)", RA, Dec)
+	}
+	RA, Dec = data.Equatorial(90, 0)
+	if math.Abs(RA-90) > 1e-9 || math.Abs(Dec-23.4392911) > 1e-9 {
+		T.Errorf("summer solstice: got (%g, %g)", RA, Dec)
+	}
+}

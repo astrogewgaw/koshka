@@ -34,15 +34,19 @@ func (FRBs) Columns() []Column {
 }
 
 func (FRBs) Legend() string {
-	return "DM: Dispersion Measure, in pc per cm³\n" +
-		"RA/Dec: J2000 position of the burst.\n" +
-		"Repeater: the repeating source, if any.\n" +
+	return "DM: Dispersion measure, in pc cm⁻³.\n" +
+		"RA/Dec: J2000 position.\n" +
+		"Repeater: the source, if it repeats.\n" +
 		"Names follow the TNS."
+}
+
+func (FRBs) Scent() Scent {
+	return Scent{Table: "frbs", Match: []string{"NAME", "INTERNAL_NAMES", "REPEATER"}, Name: "NAME", P0: "NULL", DM: "DM", RAJ: "RAJ", DECJ: "DECJ"}
 }
 
 func (FRBs) Records(Query string) (any, error) {
 	Found := make([]FRB, 0)
-	err := Sniff(&FRB{}, &Found, Query, "NAME", "INTERNAL_NAMES", "REPEATER")
+	err := Sniff(FRBs{}.Scent(), &Found, Query)
 	return Found, err
 }
 

@@ -32,14 +32,18 @@ func (LPTs) Columns() []Column {
 
 func (LPTs) Legend() string {
 	return "P: Period, in seconds.\n" +
-		"DM: Dispersion Measure, in pc per cm³\n" +
-		"Year: When the discovery was published.\n" +
-		"Positions are only as precise as the name."
+		"DM: Dispersion measure, in pc cm⁻³.\n" +
+		"Year: When it was published.\n" +
+		"Positions are as precise as names."
+}
+
+func (LPTs) Scent() Scent {
+	return Scent{Table: "lpts", Match: []string{"NAME", "ALIASES"}, Name: "NAME", P0: "P0", DM: "DM", RAJ: "RAJ", DECJ: "DECJ"}
 }
 
 func (LPTs) Records(Query string) (any, error) {
 	Found := make([]LPT, 0)
-	err := Sniff(&LPT{}, &Found, Query, "NAME", "ALIASES")
+	err := Sniff(LPTs{}.Scent(), &Found, Query)
 	return Found, err
 }
 

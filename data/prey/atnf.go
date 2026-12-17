@@ -267,7 +267,12 @@ func Derive(P *data.Pulsar) {
 		}
 	}
 
-	// Position.
+	// Position: some pulsars only have ecliptic coordinates.
+	if !(P.RAJ.Valid && P.DECJ.Valid) && P.ELONG.Valid && P.ELAT.Valid {
+		RA, Dec := data.Equatorial(P.ELONG.Float64, P.ELAT.Float64)
+		Pos := data.PositionFromDegrees(RA, Dec)
+		P.RAJ, P.DECJ = Pos.RAJ, Pos.DECJ
+	}
 	if P.RAJ.Valid && P.DECJ.Valid {
 		if Pos, err := data.PositionFromSexagesimal(P.RAJ.String, P.DECJ.String); err == nil {
 			P.RAJD, P.DECJD = Pos.RAJD, Pos.DECJD

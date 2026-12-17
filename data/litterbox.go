@@ -131,3 +131,22 @@ func Pedigree(Catalog string) (Provenance, error) {
 	err = DB.Where("CATALOG = ?", Catalog).Limit(1).Find(&P).Error
 	return P, err
 }
+
+// A short description of where a cat-alog came from, e.g. "ATNF 2.9.0".
+func (P Provenance) Breed() string {
+	Source := map[string]string{
+		"pulsars":   "ATNF",
+		"rrats":     "RRATalog",
+		"frbs":      "TNS",
+		"magnetars": "McGill",
+		"lpts":      "Кошка",
+	}[P.CATALOG]
+	Version := P.VERSION
+	if Version == "web" || Version == "" {
+		Version = "fetched " + P.FETCHED.Format("2006-01-02")
+	}
+	if Source == "" {
+		return Version
+	}
+	return Source + " " + Version
+}

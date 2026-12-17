@@ -139,6 +139,20 @@ func Galactic(RA, Dec float64) (L, B float64) {
 	return L, B
 }
 
+// The obliquity of the ecliptic at J2000, in degrees.
+const obliquity = 23.4392911
+
+// Convert ecliptic longitude and latitude (degrees) to J2000 right ascension and declination (degrees).
+func Equatorial(ELong, ELat float64) (RA, Dec float64) {
+	L, B, E := ELong*math.Pi/180, ELat*math.Pi/180, obliquity*math.Pi/180
+	Dec = math.Asin(math.Sin(B)*math.Cos(E) + math.Cos(B)*math.Sin(E)*math.Sin(L))
+	RA = math.Atan2(math.Sin(L)*math.Cos(E)-math.Tan(B)*math.Sin(E), math.Cos(L)) * 180 / math.Pi
+	if RA < 0 {
+		RA += 360
+	}
+	return RA, Dec * 180 / math.Pi
+}
+
 // Where a cat-alog entry sits on the sky, in every form the tables want.
 type Position struct {
 	RAJ, DECJ   NullString // Sexagesimal.

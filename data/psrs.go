@@ -408,20 +408,20 @@ func (Pulsars) Columns() []Column {
 
 func (Pulsars) Legend() string {
 	return "P0: Period, in seconds.\n" +
-		"DM: Dispersion Measure, in pc per cm³\n" +
-		"P1: Period derivative; dimensionless.\n" +
-		"GL/GB: Galactic coordinates, in degrees."
+		"P1: Period derivative.\n" +
+		"DM: Dispersion measure, in pc cm⁻³.\n" +
+		"GL/GB: Galactic coordinates, in °."
 }
 
-func (Pulsars) sniff(Query string, Into any) error {
-	DB, err := Litterbox()
-	if err != nil {
-		return err
+func (Pulsars) Scent() Scent {
+	return Scent{
+		Table: "pulsars",
+		Match: []string{"PSRJ", "PSRB", "ASSOC_ORIG"},
+		Name:  "PSRJ", P0: "P0", DM: "DM", RAJ: "RAJ", DECJ: "DECJ",
 	}
-	return DB.Model(&Pulsar{}).
-		Where("PSRJ LIKE ? ESCAPE '\\'", Like(Query)).
-		Find(Into).Error
 }
+
+func (P Pulsars) sniff(Query string, Into any) error { return Sniff(P.Scent(), Into, Query) }
 
 func (P Pulsars) Search(Query string) ([]Row, error) {
 	var Found []PulsarAPI

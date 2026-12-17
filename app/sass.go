@@ -85,6 +85,26 @@ var (
 			BorderForeground(lip.Color(C2)).
 			BorderStyle(lip.RoundedBorder())
 
+	LitterStyle = lip.NewStyle().Padding(0, 1)
+
+	ActiveTabStyle = lip.NewStyle().
+			Bold(true).
+			Padding(0, 1).
+			Margin(0, 1, 0, 0).
+			Foreground(lip.Color(C2)).
+			Background(lip.Color(C1))
+
+	InactiveTabStyle = lip.NewStyle().
+				Padding(0, 1).
+				Margin(0, 1, 0, 0).
+				Foreground(lip.Color(C2)).
+				Background(lip.Color(C3))
+
+	EmptyTabStyle = lip.NewStyle().
+			Padding(0, 1).
+			Margin(0, 1, 0, 0).
+			Foreground(lip.Color(C3))
+
 	MoodyBarStyle = lip.NewStyle().
 			Foreground(lip.Color(C0)).
 			Background(lip.Color(C2))
@@ -104,15 +124,16 @@ func (C Cat) TableView() string {
 	W := C.W - (2 * BS)
 	H := C.H -
 		lip.Height(C.TitleBar()) -
+		lip.Height(C.LitterView()) -
 		lip.Height(C.HelpView()) -
 		lip.Height(C.FinderView()) -
 		lip.Height(C.MoodyBar()) -
 		(2 * BS)
 
-	if C.Table.TotalRows() != 0 {
-		txt = C.Table.View()
+	if T := C.Table(); T.TotalRows() != 0 {
+		txt = T.View()
 	} else {
-		txt = fmt.Sprintf("No %s found.", C.Catalog.Noun())
+		txt = fmt.Sprintf("No %s found.", C.Kitty().Noun())
 	}
 
 	return ConsoleStyle.Render(
@@ -130,18 +151,33 @@ func (C Cat) FinderView() string {
 		Render(C.Finder.View())
 }
 
+// The help box takes whatever room the legend leaves.
 func (C Cat) HelpView() string {
+	W := max(C.W-C.LegendWidth(), 0)
+	H := C.Help
+	H.SetWidth(max(W-2*BS, 0))
 	return HelpStyle.
 		Height(FHH).
-		Render(C.Help.View(C.Paws))
+		Width(W).
+		Render(H.View(C.Paws))
+}
+
+// The legend box is just wide enough for the widest legend in the litter, so it never wraps.
+func (C Cat) LegendWidth() int {
+	W := 0
+	for _, K := range C.Litter {
+		W = max(W, lip.Width(K.Legend()))
+	}
+	return min(W+2*BS+2, C.W/2)
 }
 
 func (C Cat) CommentsView() string {
 	return CommentsStyle.
 		Height(FHH).
 		Align(lip.Right).
-		Width(C.W - lip.Width(C.HelpView())).
-		Render(C.Catalog.Legend())
+		Padding(0, 1).
+		Width(C.LegendWidth()).
+		Render(C.Kitty().Legend())
 }
 
 func (C Cat) MoodyBar() string {
@@ -152,12 +188,17 @@ func (C Cat) MoodyBar() string {
 				lip.Top,
 				MoodyStyle.
 					Width(C.W).
-					Render(C.Mood.String()+C.Remark())))
+					Render(C.MoodText())))
 }
 
-func (C Cat) Remark() string {
-	if C.Meow == "" {
-		return ""
+// What the cat is up to: "  Browsing pulsars... (ATNF Pulsar Catalogue 2.9.0) · Hiss! ..."
+func (C Cat) MoodText() string {
+	Text := fmt.Sprintf("%s %s...", C.Mood, C.Kitty().Noun())
+	if P := C.PedigreeOf(); P != "" {
+		Text += " (" + P + ")"
 	}
-	return " · " + C.Meow
+	if C.Meow != "" {
+		Text += " · " + C.Meow
+	}
+	return Text
 }

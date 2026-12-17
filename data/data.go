@@ -26,6 +26,32 @@ type Catalog interface {
 	Legend() string                     // What the columns mean.
 	Search(Query string) ([]Row, error) // Formatted rows matching the query.
 	Records(Query string) (any, error)  // Full records matching the query, for saving.
+	Scent() Scent                       // How to find this cat-alog in the litter box.
+}
+
+// How to sniff out a cat-alog in the litter box.
+type Scent struct {
+	Table string   // The table it lives in, e.g. "pulsars".
+	Match []string // Columns a search matches against: names and aliases.
+	Name  string   // The column (or SQL expression) for the Whole Litter's common columns...
+	P0    string
+	DM    string
+	RAJ   string
+	DECJ  string
+}
+
+// The WHERE clause matching a query against a scent's columns.
+func (S Scent) Where(Query string) (string, []any) {
+	if strings.TrimSpace(Query) == "" {
+		return "", nil
+	}
+	Where := make([]string, len(S.Match))
+	Args := make([]any, len(S.Match))
+	for i, Col := range S.Match {
+		Where[i] = Col + ` LIKE ? ESCAPE '\'`
+		Args[i] = Like(Query)
+	}
+	return "(" + strings.Join(Where, " OR ") + ")", Args
 }
 
 // The pattern for a case-insensitive "contains" search.
@@ -34,23 +60,17 @@ func Like(Query string) string {
 	return "%" + Query + "%"
 }
 
-// Sniff out the rows of a model whose name columns contain the query.
-func Sniff(Model any, Into any, Query string, Cols ...string) error {
+// Sniff out the rows of a cat-alog whose names or aliases contain the query.
+func Sniff(S Scent, Into any, Query string) error {
 	DB, err := Litterbox()
 	if err != nil {
 		return err
 	}
-	Tx := DB.Model(Model)
-	if strings.TrimSpace(Query) != "" {
-		Where := make([]string, len(Cols))
-		Args := make([]any, len(Cols))
-		for i, Col := range Cols {
-			Where[i] = Col + ` LIKE ? ESCAPE '\'`
-			Args[i] = Like(Query)
-		}
-		Tx = Tx.Where(strings.Join(Where, " OR "), Args...)
+	Tx := DB.Table(S.Table)
+	if Where, Args := S.Where(Query); Where != "" {
+		Tx = Tx.Where(Where, Args...)
 	}
-	return Tx.Find(Into).Error
+	return Tx.Order("ID").Find(Into).Error
 }
 
 // Save whatever a cat-alog finds to a JSON file.
@@ -59,6 +79,11 @@ func SaveSearch(C Catalog, Query, Path string) error {
 	if err != nil {
 		return err
 	}
+	return WriteJSON(Records, Path)
+}
+
+// Write records out as indented JSON.
+func WriteJSON(Records any, Path string) error {
 	Bytes, err := json.MarshalIndent(Records, "", "  ")
 	if err != nil {
 		return err

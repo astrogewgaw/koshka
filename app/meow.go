@@ -1,6 +1,8 @@
 package app
 
 import (
+	"fmt"
+
 	"charm.land/bubbles/v2/help"
 	"charm.land/bubbles/v2/key"
 	"charm.land/bubbles/v2/textinput"
@@ -40,7 +42,11 @@ func CreatePaws() Paws {
 		RowDown:         key.NewBinding(key.WithKeys("down"), key.WithHelp("↓", "Down")),
 		PrevPage:        key.NewBinding(key.WithKeys("left", "pgup"), key.WithHelp("←/PgUp", "Prev Page")),
 		NextPage:        key.NewBinding(key.WithKeys("right", "pgdown"), key.WithHelp("→/PgDn", "Next Page")),
+		Scroll:          key.NewBinding(key.WithKeys("shift+left", "shift+right"), key.WithHelp("⇧←/⇧→", "Scroll sideways")),
+		NextKitten:      key.NewBinding(key.WithKeys("tab"), key.WithHelp("Tab", "Next cat-alog")),
+		PrevKitten:      key.NewBinding(key.WithKeys("shift+tab"), key.WithHelp("⇧Tab", "Prev cat-alog")),
 		Search:          key.NewBinding(key.WithKeys("ctrl+f"), key.WithHelp("Ctrl+F", "Search the cat-alogs!")),
+		Pounce:          key.NewBinding(key.WithKeys("enter"), key.WithHelp("Enter", "Pounce on the results.")),
 		ClearSearch:     key.NewBinding(key.WithKeys("esc"), key.WithHelp("Esc", "Clear search.")),
 		ToggleFullHelp:  key.NewBinding(key.WithKeys("?"), key.WithHelp("?", "Toggle full help.")),
 		CancelSearching: key.NewBinding(key.WithKeys("esc"), key.WithHelp("Esc", "Cancel search.")),
@@ -57,13 +63,15 @@ type Cat struct {
 	Author  string
 	Website string
 
-	Meow    string // A passing remark from the cat, shown in the status bar.
-	Catalog data.Catalog
+	Meow      string            // A passing remark from the cat, shown in the status bar.
+	Litter    []data.Catalog    // Every cat-alog, one per tab.
+	Kitten    int               // Which tab is active.
+	Tables    []table.Model     // One table per tab.
+	Pedigrees map[string]string // Where each cat-alog came from.
 
 	Mood   Mood
 	Paws   Paws
 	Help   help.Model
-	Table  table.Model
 	Finder textinput.Model
 }
 
@@ -74,14 +82,17 @@ func Кошка() Cat {
 		Author:  "Ujjwal Panda",
 		Website: "https://github.com/astrogewgaw/koshka",
 
-		Catalog: data.Pulsars{},
+		Litter: CreateLitter(),
 
 		Mood:   Browsing,
 		Help:   help.New(),
 		Paws:   CreatePaws(),
 		Finder: CreateFinder(),
 	}
-	C.Table = CreateEmptyTable(C.Catalog)
+	for _, K := range C.Litter {
+		C.Tables = append(C.Tables, CreateEmptyTable(K))
+	}
+	C.MoodyPaws()
 	return C
 }
 
@@ -90,8 +101,8 @@ type HissMsg struct{ Err error }
 
 func (C *Cat) Hiss(err error) { C.Meow = "Hiss! " + err.Error() }
 
-// Fetch every row of the cat-alog, off the main loop.
-func (C Cat) Init() tea.Cmd { return ApplySearch(&C) }
+// Fetch every row of every cat-alog, off the main loop.
+func (C Cat) Init() tea.Cmd { return tea.Batch(ApplySearch(&C), SniffPedigrees(C.Litter)) }
 
 func (C Cat) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmds []tea.Cmd
@@ -103,18 +114,29 @@ func (C Cat) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		C.H = msg.Height
 		C.Help.SetWidth(msg.Width)
 		C.Finder.SetWidth(msg.Width - lip.Width(C.Finder.Prompt) - 4)
-		C.Table = C.Table.WithPageSize(C.TableRoom())
+		C.Resize()
 
 	case tea.KeyPressMsg:
 		switch {
 		case key.Matches(msg, C.Paws.ForceQuit):
 			return C, tea.Quit
 		case key.Matches(msg, C.Paws.SaveSearchData):
-			SaveSearch(&C)
+			return C, SaveSearch(&C)
+		case key.Matches(msg, C.Paws.NextKitten):
+			C.Wander(+1)
+			return C, nil
+		case key.Matches(msg, C.Paws.PrevKitten):
+			C.Wander(-1)
 			return C, nil
 		}
 	case SearchMsg:
-		C.UpdateTable(msg)
+		C.UpdateTables(msg)
+		return C, nil
+	case SavedMsg:
+		C.Meow = fmt.Sprintf("Purr-served %d %s → %s", msg.Count, Plural(msg.Count, "object"), msg.Path)
+		return C, nil
+	case PedigreeMsg:
+		C.Pedigrees = msg
 		return C, nil
 	case HissMsg:
 		C.Hiss(msg.Err)
@@ -148,6 +170,7 @@ func (C Cat) Purr() string {
 	return lip.JoinVertical(
 		lip.Left,
 		C.TitleBar(),
+		C.LitterView(),
 		C.FinderView(),
 		C.TableView(),
 		lip.JoinHorizontal(

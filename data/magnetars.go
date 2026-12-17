@@ -42,15 +42,20 @@ func (Magnetars) Columns() []Column {
 }
 
 func (Magnetars) Legend() string {
-	return "P: Period, in seconds. Ṗ: dimensionless.\n" +
-		"B: Surface magnetic field, in Gauss.\n" +
+	return "P: Period, in seconds.\n" +
+		"Ṗ: Period derivative.\n" +
+		"B: Surface magnetic field, in G.\n" +
 		"Age: Characteristic age, in years.\n" +
 		"Dist: Distance, in kpc."
 }
 
+func (Magnetars) Scent() Scent {
+	return Scent{Table: "magnetars", Match: []string{"NAME", "ASSOC"}, Name: "NAME", P0: "P0", DM: "NULL", RAJ: "RAJ", DECJ: "DECJ"}
+}
+
 func (Magnetars) Records(Query string) (any, error) {
 	Found := make([]Magnetar, 0)
-	err := Sniff(&Magnetar{}, &Found, Query, "NAME", "ASSOC")
+	err := Sniff(Magnetars{}.Scent(), &Found, Query)
 	return Found, err
 }
 

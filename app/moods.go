@@ -15,35 +15,40 @@ const (
 
 func (M Mood) String() string {
 	return [...]string{
-		"  Browsing...",
-		"🔎 Searching...",
+		"  Browsing",
+		"🔎 Searching",
 	}[M]
 }
 
 func (C *Cat) MoodyPaws() {
+	Searched := C.Finder.Value() != ""
 	switch C.Mood {
 	case Searching:
 		C.Finder.Focus()
-		C.Table = C.Table.Focused(false)
+		C.SetTable(C.Table().Focused(false))
 		C.Paws.Quit.SetEnabled(false)
 		C.Paws.RowUp.SetEnabled(false)
 		C.Paws.Search.SetEnabled(false)
 		C.Paws.RowDown.SetEnabled(false)
 		C.Paws.NextPage.SetEnabled(false)
 		C.Paws.PrevPage.SetEnabled(false)
+		C.Paws.Scroll.SetEnabled(false)
+		C.Paws.Pounce.SetEnabled(true)
+		C.Paws.ClearSearch.SetEnabled(false)
 		C.Paws.ToggleFullHelp.SetEnabled(false)
 		C.Paws.CancelSearching.SetEnabled(true)
 	default:
-		C.Finder.Reset()
 		C.Finder.Blur()
-		C.Table = C.Table.Focused(true)
+		C.SetTable(C.Table().Focused(true))
 		C.Paws.Quit.SetEnabled(true)
 		C.Paws.RowUp.SetEnabled(true)
 		C.Paws.Search.SetEnabled(true)
 		C.Paws.RowDown.SetEnabled(true)
 		C.Paws.NextPage.SetEnabled(true)
 		C.Paws.PrevPage.SetEnabled(true)
-		C.Paws.ClearSearch.SetEnabled(false)
+		C.Paws.Scroll.SetEnabled(true)
+		C.Paws.Pounce.SetEnabled(false)
+		C.Paws.ClearSearch.SetEnabled(Searched)
 		C.Paws.ToggleFullHelp.SetEnabled(true)
 		C.Paws.CancelSearching.SetEnabled(false)
 	}
@@ -55,7 +60,8 @@ func (C *Cat) BrowseMood(msg tea.Msg) tea.Cmd {
 		cmds []tea.Cmd
 	)
 
-	C.Table, cmd = C.Table.Update(msg)
+	T, cmd := C.Table().Update(msg)
+	C.SetTable(T)
 	cmds = append(cmds, cmd)
 	C.UpdateFooter()
 
@@ -72,6 +78,8 @@ func (C *Cat) BrowseMood(msg tea.Msg) tea.Cmd {
 			return textinput.Blink
 		case key.Matches(msg, C.Paws.ClearSearch):
 			C.Finder.Reset()
+			C.MoodyPaws()
+			cmds = append(cmds, ApplySearch(C))
 		}
 	}
 
@@ -86,20 +94,24 @@ func (C *Cat) SearchMood(msg tea.Msg) tea.Cmd {
 		switch {
 		case key.Matches(msg, C.Paws.CancelSearching):
 			C.Mood = Browsing
+			C.Finder.Reset()
 			C.MoodyPaws()
-			cmds = append(cmds, ApplySearch(C))
+			return ApplySearch(C)
+		case key.Matches(msg, C.Paws.Pounce):
+			// Keep what was found, and go back to browsing through it.
+			C.Mood = Browsing
+			C.MoodyPaws()
+			return nil
 		}
 	}
 
-	if C.Mood == Searching {
-		NewFinder, Input := C.Finder.Update(msg)
-		InputChanged := C.Finder.Value() != NewFinder.Value()
-		C.Finder = NewFinder
-		cmds = append(cmds, Input)
+	NewFinder, Input := C.Finder.Update(msg)
+	InputChanged := C.Finder.Value() != NewFinder.Value()
+	C.Finder = NewFinder
+	cmds = append(cmds, Input)
 
-		if InputChanged {
-			cmds = append(cmds, ApplySearch(C))
-		}
+	if InputChanged {
+		cmds = append(cmds, ApplySearch(C))
 	}
 
 	return tea.Batch(cmds...)
