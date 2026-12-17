@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 )
 
 // Run the application.
@@ -18,11 +18,7 @@ func TheCatMeows() {
 		}
 	}
 
-	if err := tea.NewProgram(
-		Кошка(),
-		tea.WithAltScreen(),
-		tea.WithMouseAllMotion(),
-	).Start(); err != nil {
+	if _, err := tea.NewProgram(Кошка()).Run(); err != nil {
 		fmt.Printf("The cat did not wake up. ERROR: %v", err)
 		os.Exit(1)
 	}

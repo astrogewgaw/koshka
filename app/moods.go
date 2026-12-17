@@ -1,9 +1,9 @@
 package app
 
 import (
-	"github.com/charmbracelet/bubbles/key"
-	"github.com/charmbracelet/bubbles/textinput"
-	tea "github.com/charmbracelet/bubbletea"
+	"charm.land/bubbles/v2/key"
+	"charm.land/bubbles/v2/textinput"
+	tea "charm.land/bubbletea/v2"
 )
 
 type Mood int
@@ -24,7 +24,7 @@ func (C *Cat) MoodyPaws() {
 	switch C.Mood {
 	case Searching:
 		C.Finder.Focus()
-		C.Table.Focused(false)
+		C.Table = C.Table.Focused(false)
 		C.Paws.Quit.SetEnabled(false)
 		C.Paws.RowUp.SetEnabled(false)
 		C.Paws.Search.SetEnabled(false)
@@ -36,7 +36,7 @@ func (C *Cat) MoodyPaws() {
 	default:
 		C.Finder.Reset()
 		C.Finder.Blur()
-		C.Table.Focused(true)
+		C.Table = C.Table.Focused(true)
 		C.Paws.Quit.SetEnabled(true)
 		C.Paws.RowUp.SetEnabled(true)
 		C.Paws.Search.SetEnabled(true)
@@ -60,7 +60,7 @@ func (C *Cat) BrowseMood(msg tea.Msg) tea.Cmd {
 	C.UpdateFooter()
 
 	switch msg := msg.(type) {
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		switch {
 		case key.Matches(msg, C.Paws.Quit):
 			return tea.Quit
@@ -82,7 +82,7 @@ func (C *Cat) SearchMood(msg tea.Msg) tea.Cmd {
 	var cmds []tea.Cmd
 
 	switch msg := msg.(type) {
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		switch {
 		case key.Matches(msg, C.Paws.CancelSearching):
 			C.Mood = Browsing

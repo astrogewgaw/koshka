@@ -1,8 +1,8 @@
 package app
 
-import lip "github.com/charmbracelet/lipgloss"
+import lip "charm.land/lipgloss/v2"
 
-// A few size constants.
+// A few size constants. Since lipgloss v2, widths and heights include the borders.
 const (
 	BS  = 1 // Border size.
 	THH = 3 // Height of the table header, with borders.
@@ -41,7 +41,7 @@ var (
 
 	SearchTextStyle   = lip.NewStyle()
 	SearchPromptStyle = lip.NewStyle()
-	SearchCursorStyle = lip.NewStyle()
+	SearchCursorColor = lip.Color(C1)
 	ActiveDotStyle    = lip.NewStyle()
 	InactiveDotStyle  = lip.NewStyle()
 	SpinnerStyle      = lip.NewStyle()
@@ -127,21 +127,21 @@ func (C Cat) TableView() string {
 
 func (C Cat) FinderView() string {
 	return SearchBarStyle.
-		Width(C.W - 2).
+		Width(C.W).
 		Render(C.Finder.View())
 }
 
 func (C Cat) HelpView() string {
 	return HelpStyle.
-		Height(FHH - 2).
+		Height(FHH).
 		Render(C.Help.View(C.Paws))
 }
 
 func (C Cat) CommentsView() string {
 	return CommentsStyle.
-		Height(FHH - 2).
+		Height(FHH).
 		Align(lip.Right).
-		Width(C.W - lip.Width(C.HelpView()) - 2).
+		Width(C.W - lip.Width(C.HelpView())).
 		String()
 }
 

@@ -1,22 +1,33 @@
 package app
 
 import (
-	"os"
-
-	"github.com/charmbracelet/bubbles/help"
-	"github.com/charmbracelet/bubbles/key"
-	"github.com/charmbracelet/bubbles/textinput"
+	"charm.land/bubbles/v2/help"
+	"charm.land/bubbles/v2/key"
+	"charm.land/bubbles/v2/textinput"
 	"github.com/evertras/bubble-table/table"
-	"golang.org/x/term"
 
-	tea "github.com/charmbracelet/bubbletea"
-	lip "github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	lip "charm.land/lipgloss/v2"
 )
 
 func CreateFinder() textinput.Model {
 	tx := textinput.New()
 	tx.Prompt = "❯ "
 	tx.CharLimit = 50
+	tx.SetStyles(textinput.Styles{
+		Focused: textinput.StyleState{
+			Text:   SearchTextStyle,
+			Prompt: SearchPromptStyle,
+		},
+		Blurred: textinput.StyleState{
+			Text:   SearchTextStyle,
+			Prompt: SearchPromptStyle,
+		},
+		Cursor: textinput.CursorStyle{
+			Color: SearchCursorColor,
+			Blink: true,
+		},
+	})
 	return tx
 }
 
@@ -26,8 +37,8 @@ func CreatePaws() Paws {
 		ForceQuit:       key.NewBinding(key.WithKeys("ctrl+c"), key.WithHelp("Ctrl+C", "Force quit.")),
 		RowUp:           key.NewBinding(key.WithKeys("up"), key.WithHelp("↑", "Up")),
 		RowDown:         key.NewBinding(key.WithKeys("down"), key.WithHelp("↓", "Down")),
-		NextPage:        key.NewBinding(key.WithKeys("left", "pgup"), key.WithHelp("←/PgUp", "Prev Page")),
-		PrevPage:        key.NewBinding(key.WithKeys("right", "pgdown"), key.WithHelp("→/PgDn", "Next Page")),
+		PrevPage:        key.NewBinding(key.WithKeys("left", "pgup"), key.WithHelp("←/PgUp", "Prev Page")),
+		NextPage:        key.NewBinding(key.WithKeys("right", "pgdown"), key.WithHelp("→/PgDn", "Next Page")),
 		Search:          key.NewBinding(key.WithKeys("ctrl+f"), key.WithHelp("Ctrl+F", "Search the cat-alogs!")),
 		ClearSearch:     key.NewBinding(key.WithKeys("esc"), key.WithHelp("Esc", "Clear search.")),
 		ToggleFullHelp:  key.NewBinding(key.WithKeys("?"), key.WithHelp("?", "Toggle full help.")),
@@ -54,11 +65,7 @@ type Cat struct {
 
 // The default application state.
 func Кошка() Cat {
-	W, H, _ := term.GetSize(int(os.Stdout.Fd()))
 	return Cat{
-		W: W,
-		H: H,
-
 		Name:    "Кошка",
 		Author:  "Ujjwal Panda",
 		Website: "https://github.com/astrogewgaw/koshka",
@@ -81,16 +88,11 @@ func (C Cat) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		C.W = msg.Width
 		C.H = msg.Height
-		C.Help.Width = msg.Width
-		C.Table = C.Table.WithPageSize(
-			C.H -
-				lip.Height(C.TitleBar()) -
-				lip.Height(C.FinderView()) -
-				lip.Height(C.HelpView()) -
-				lip.Height(C.MoodyBar()) -
-				THH - TFH - (FHH - SHH))
+		C.Help.SetWidth(msg.Width)
+		C.Finder.SetWidth(msg.Width - lip.Width(C.Finder.Prompt) - 4)
+		C.Table = C.Table.WithPageSize(C.TableRoom())
 
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		switch {
 		case key.Matches(msg, C.Paws.ForceQuit):
 			return C, tea.Quit
@@ -112,7 +114,21 @@ func (C Cat) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return C, tea.Batch(cmds...)
 }
 
-func (C Cat) View() string {
+func (C Cat) View() tea.View {
+	var V tea.View
+	if C.W == 0 || C.H == 0 {
+		V = tea.NewView("The cat is stretching...")
+	} else {
+		V = tea.NewView(C.Purr())
+	}
+	V.AltScreen = true
+	V.MouseMode = tea.MouseModeAllMotion
+	V.WindowTitle = C.Name
+	return V
+}
+
+// Render the whole cat, top to tail.
+func (C Cat) Purr() string {
 	return lip.JoinVertical(
 		lip.Left,
 		C.TitleBar(),

@@ -5,8 +5,8 @@ import (
 	"github.com/astrogewgaw/koshka/data"
 	"github.com/evertras/bubble-table/table"
 
-	tea "github.com/charmbracelet/bubbletea"
-	lip "github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	lip "charm.land/lipgloss/v2"
 )
 
 type SearchMsg []table.Row
@@ -85,12 +85,18 @@ func (C *Cat) UpdateFooter() {
 
 func (C *Cat) UpdateTable(Msg SearchMsg) {
 	C.Table = CreateEmptyTable().
-		WithPageSize(C.H -
-			lip.Height(C.TitleBar()) -
-			lip.Height(C.FinderView()) -
-			lip.Height(C.HelpView()) -
-			lip.Height(C.MoodyBar()) -
-			THH - TFH - (FHH - SHH)).
+		WithPageSize(C.TableRoom()).
 		WithRows(Msg)
 	C.UpdateFooter()
+}
+
+// How many rows the cat can fit in the table, after making room for everything else.
+func (C Cat) TableRoom() int {
+	Room := C.H -
+		lip.Height(C.TitleBar()) -
+		lip.Height(C.FinderView()) -
+		lip.Height(C.HelpView()) -
+		lip.Height(C.MoodyBar()) -
+		THH - TFH - (FHH - SHH)
+	return max(Room, 1)
 }
