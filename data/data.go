@@ -34,6 +34,25 @@ func Like(Query string) string {
 	return "%" + Query + "%"
 }
 
+// Sniff out the rows of a model whose name columns contain the query.
+func Sniff(Model any, Into any, Query string, Cols ...string) error {
+	DB, err := Litterbox()
+	if err != nil {
+		return err
+	}
+	Tx := DB.Model(Model)
+	if strings.TrimSpace(Query) != "" {
+		Where := make([]string, len(Cols))
+		Args := make([]any, len(Cols))
+		for i, Col := range Cols {
+			Where[i] = Col + ` LIKE ? ESCAPE '\'`
+			Args[i] = Like(Query)
+		}
+		Tx = Tx.Where(strings.Join(Where, " OR "), Args...)
+	}
+	return Tx.Find(Into).Error
+}
+
 // Save whatever a cat-alog finds to a JSON file.
 func SaveSearch(C Catalog, Query, Path string) error {
 	Records, err := C.Records(Query)

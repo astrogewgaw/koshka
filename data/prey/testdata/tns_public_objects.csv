@@ -1,0 +1,5 @@
+"2026-12-17 00:00:00"
+"objid","name_prefix","name","ra","declination","redshift","typeid","type","reporting_groupid","reporting_group","source_groupid","source_group","discoverydate","discoverymag","discmagfilter","filter","reporters","time_received","internal_names","creationdate","lastmodified"
+"1","SN","2026abc","150.1","2.2","0.05","1","SN Ia","1","ZTF","1","ZTF","2026-01-01 00:00:00","18.5","","r","A. Cat","2026-01-01","ZTF26aaaaaaa","2026-01-01","2026-01-02"
+"2","FRB","20180916B","29.50312","65.71675","0.0337","130","FRB","2","CHIME","2","CHIME","2018-09-16 10:15:19.800","","","","B. Cat","2019-08-01","FRB180916.J0158+65","2019-08-01","2020-01-01"
+"3","FRB","20200428A","293.7317","21.8961","","130","FRB","2","CHIME","2","CHIME","2020-04-28 14:34:33.046","","","","C. Cat","2020-04-28","","2020-04-28","2020-04-29"

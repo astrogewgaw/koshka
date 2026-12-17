@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"time"
 
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
@@ -109,4 +110,24 @@ func Litterbox() (*gorm.DB, error) {
 		}
 	})
 	return litterDB, litterErr
+}
+
+// Where each cat-alog in the litter box came from.
+type Provenance struct {
+	CATALOG string `gorm:"primaryKey"`
+	SOURCE  string
+	VERSION string
+	ROWS    int64
+	FETCHED time.Time
+}
+
+// Where a cat-alog came from, if the litter box knows.
+func Pedigree(Catalog string) (Provenance, error) {
+	var P Provenance
+	DB, err := Litterbox()
+	if err != nil {
+		return P, err
+	}
+	err = DB.Where("CATALOG = ?", Catalog).Limit(1).Find(&P).Error
+	return P, err
 }
