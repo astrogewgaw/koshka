@@ -1,18 +1,52 @@
 package data
 
-// A fast radio burst, from the Transient Name Server.
+// A fast radio burst, from the Transient Name Server's list of public FRBs.
 type FRB struct {
 	ID int64
 	Position
-	NAME            NullString // The TNS name, e.g. "FRB 20180916B".
-	INTERNAL_NAMES  NullString // What the discoverers called it.
-	DISCOVERY_DATE  NullString
-	REPORTING_GROUP NullString
-	SOURCE_GROUP    NullString
-	REDSHIFT        NullFloat
-	DM              NullFloat // pc cm⁻³, when TNS has it.
-	DM_ERR          NullFloat
-	REPEATER        NullString // The name of the repeater this burst comes from, if any.
+	OBJID                 int64
+	NAME                  NullString // The TNS name, e.g. "FRB 20180916B".
+	TNS_NAME              NullString // The same, as TNS writes it: "FRB20180916B".
+	REPEATER              NullString // The repeating source this burst comes from, e.g. "FRB 20180916B".
+	RA_ERR                NullFloat  // Degrees.
+	DEC_ERR               NullFloat  // Degrees.
+	DISCOVERY_DATE        NullString
+	DISCOVERY_JD          NullFloat
+	REPORTING_GROUP       NullString
+	DATA_SOURCE_GROUP     NullString
+	INSTRUMENT            NullString
+	REDSHIFT              NullFloat
+	HOST_REDSHIFT         NullFloat
+	DM                    NullFloat // pc cm⁻³.
+	DM_ERR                NullFloat
+	GALACTIC_MAX_DM       NullFloat // The Milky Way's contribution, along this line of sight.
+	GALACTIC_MAX_DM_MODEL NullString
+	SNR                   NullFloat
+	FLUX                  NullFloat
+	FLUX_ERR              NullFloat
+	FLUX_UNITS            NullString
+	FLUENCE               NullFloat
+	FLUENCE_ERR           NullFloat
+	FLUENCE_UNITS         NullString
+	BURST_WIDTH           NullFloat
+	BURST_WIDTH_ERR       NullFloat
+	BURST_WIDTH_UNITS     NullString
+	SCATTERING_TIME       NullFloat
+	SCATTERING_TIME_ERR   NullFloat
+	SCATTERING_TIME_UNITS NullString
+	RM                    NullFloat
+	RM_ERR                NullFloat
+	RM_UNITS              NullString
+	FRAC_LIN_POL          NullFloat
+	FRAC_LIN_POL_ERR      NullFloat
+	FRAC_CIRC_POL         NullFloat
+	FRAC_CIRC_POL_ERR     NullFloat
+	REF_FREQ              NullFloat
+	REF_FREQ_UNITS        NullString
+	INST_BANDWIDTH        NullFloat
+	INST_BANDWIDTH_UNITS  NullString
+	SAMPLING_TIME         NullFloat
+	SAMPLING_TIME_UNITS   NullString
 }
 
 // Fast radio bursts: the cats that dart past before you can blink.
@@ -41,7 +75,7 @@ func (FRBs) Legend() string {
 }
 
 func (FRBs) Scent() Scent {
-	return Scent{Table: "frbs", Match: []string{"NAME", "INTERNAL_NAMES", "REPEATER"}, Name: "NAME", P0: "NULL", DM: "DM", RAJ: "RAJ", DECJ: "DECJ"}
+	return Scent{Table: "frbs", Match: []string{"NAME", "TNS_NAME", "REPEATER"}, Name: "NAME", P0: "NULL", DM: "DM", RAJ: "RAJ", DECJ: "DECJ"}
 }
 
 func (FRBs) Records(Query string) (any, error) {

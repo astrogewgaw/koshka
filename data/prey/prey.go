@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/astrogewgaw/koshka/data"
@@ -21,27 +23,41 @@ const UserAgent = "koshka (+https://github.com/astrogewgaw/koshka)"
 type Catch struct {
 	Catalog string // Table name, e.g. "pulsars".
 	Model   any    // A pointer to the model, e.g. &data.Pulsar{}.
+	Extras  []any  // Models for tables that hang off the main one, e.g. &data.LPTMeasurement{}.
 	Rows    any    // A slice of the model.
 	Count   int
 	Source  string
 	Version string
 }
 
-// Credentials for the Transient Name Server.
+// Who is asking the Transient Name Server. Anyone can be a guest, as long as
+// they give their full name; registered users and bots give their ID too.
 type TNS struct {
-	BotID   string
-	BotName string
-	APIKey  string
+	ID   int64  // 0 for guests.
+	Type string // "guest", "user" or "bot".
+	Name string // A guest's full name, or the user's or bot's TNS name.
 }
 
-func (T TNS) Ok() bool { return T.BotID != "" && T.BotName != "" && T.APIKey != "" }
+func (T TNS) Ok() bool { return strings.TrimSpace(T.Name) != "" }
 
-// TNS credentials from the environment.
+// Fill in the type, if it was left out: a guest without an ID, a user with one.
+func (T TNS) Settled() TNS {
+	if T.Type == "" {
+		T.Type = "guest"
+		if T.ID != 0 {
+			T.Type = "user"
+		}
+	}
+	return T
+}
+
+// Who is asking the TNS, from the environment.
 func TNSFromEnv() TNS {
+	ID, _ := strconv.ParseInt(os.Getenv("KOSHKA_TNS_ID"), 10, 64)
 	return TNS{
-		BotID:   os.Getenv("KOSHKA_TNS_BOT_ID"),
-		BotName: os.Getenv("KOSHKA_TNS_BOT_NAME"),
-		APIKey:  os.Getenv("KOSHKA_TNS_API_KEY"),
+		ID:   ID,
+		Type: os.Getenv("KOSHKA_TNS_TYPE"),
+		Name: os.Getenv("KOSHKA_TNS_NAME"),
 	}
 }
 
@@ -63,12 +79,12 @@ var Hunters = []Hunter{
 	{"rrats", "the RRATalog", HuntRRATalog},
 	{"frbs", "the Transient Name Server", HuntTNS},
 	{"magnetars", "the McGill Magnetar Catalog", HuntMcGill},
-	{"lpts", "Кошка's own LPT list", HuntLPTs},
+	{"lpts", "the LPT catalogue", HuntLPTs},
 }
 
 // Every model in the litter box.
 func Models() []any {
-	return []any{&data.Pulsar{}, &data.RRAT{}, &data.FRB{}, &data.Magnetar{}, &data.LPT{}, &data.Provenance{}}
+	return []any{&data.Pulsar{}, &data.RRAT{}, &data.FRB{}, &data.Magnetar{}, &data.LPT{}, &data.LPTMeasurement{}, &data.Provenance{}}
 }
 
 func FindHunter(Catalog string) (Hunter, error) {
@@ -123,10 +139,11 @@ func Stash(DB *gorm.DB, C *Catch) error {
 		return fmt.Errorf("the %s hunt came back empty; refusing to stash it", C.Catalog)
 	}
 	return DB.Transaction(func(Tx *gorm.DB) error {
-		if err := Tx.Migrator().DropTable(C.Model); err != nil {
+		Models := append([]any{C.Model}, C.Extras...)
+		if err := Tx.Migrator().DropTable(Models...); err != nil {
 			return err
 		}
-		if err := Tx.AutoMigrate(C.Model); err != nil {
+		if err := Tx.AutoMigrate(Models...); err != nil {
 			return err
 		}
 		if err := Tx.CreateInBatches(C.Rows, 50).Error; err != nil {

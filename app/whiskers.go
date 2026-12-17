@@ -71,8 +71,8 @@ func ChooseHunters(Names []string, T prey.TNS) ([]prey.Hunter, []string, error) 
 		for _, H := range prey.Hunters {
 			if H.Catalog == "frbs" && !T.Ok() {
 				Warnings = append(Warnings,
-					"Skipping FRBs: the TNS needs --tns-bot-id, --tns-bot-name and --tns-api-key "+
-						"(or KOSHKA_TNS_*). The FRBs you have stay as they are.")
+					"Skipping FRBs: the TNS wants to know who is asking. Give your full name with "+
+						"--tns-name (or KOSHKA_TNS_NAME). The FRBs you have stay as they are.")
 				continue
 			}
 			Chosen = append(Chosen, H)
@@ -100,18 +100,28 @@ func HuntCmd() *cobra.Command {
 in your cache, where Кошка will find them from then on.
 
 Cat-alogs: pulsars (ATNF), rrats (RRATalog), frbs (TNS), magnetars (McGill)
-and lpts (Кошка's own list). With no arguments, every cat-alog is hunted.
-FRBs need credentials for a TNS bot.`,
+and lpts (the LPT catalogue). With no arguments, every cat-alog is hunted.
+
+The TNS asks everyone who downloads its FRBs to say who they are, so FRBs
+are only hunted when you give your full name with --tns-name. If you have a
+TNS account or bot, give its ID and name with --tns-id and --tns-name (and
+--tns-type bot, for a bot).`,
 		Example: `# Hunt everything:
 koshka hunt
 
 # Hunt just the pulsars and the RRATs:
 koshka hunt pulsars rrats
 
-# Hunt FRBs too:
-KOSHKA_TNS_BOT_ID=1234 KOSHKA_TNS_BOT_NAME=my_bot KOSHKA_TNS_API_KEY=secret koshka hunt`,
+# Hunt FRBs too, as a guest of the TNS:
+koshka hunt --tns-name "Your Full Name"
+
+# ...or as a registered TNS user:
+KOSHKA_TNS_ID=1234 KOSHKA_TNS_NAME=your_username koshka hunt frbs`,
 		ValidArgs: []string{"pulsars", "rrats", "frbs", "magnetars", "lpts"},
 		RunE: func(Cmd *cobra.Command, Args []string) error {
+			if T.Type != "" && !slices.Contains([]string{"guest", "user", "bot"}, T.Type) {
+				return fmt.Errorf("--tns-type must be guest, user or bot, not %q", T.Type)
+			}
 			Chosen, Warnings, err := ChooseHunters(Args, T)
 			if err != nil {
 				return err
@@ -132,9 +142,9 @@ KOSHKA_TNS_BOT_ID=1234 KOSHKA_TNS_BOT_NAME=my_bot KOSHKA_TNS_API_KEY=secret kosh
 			return Stalk(Cmd.Context(), Base, Out, Chosen, prey.Tracks{TNS: T}, Cmd.OutOrStdout())
 		},
 	}
-	Cmd.Flags().StringVar(&T.BotID, "tns-bot-id", T.BotID, "TNS bot ID (or KOSHKA_TNS_BOT_ID)")
-	Cmd.Flags().StringVar(&T.BotName, "tns-bot-name", T.BotName, "TNS bot name (or KOSHKA_TNS_BOT_NAME)")
-	Cmd.Flags().StringVar(&T.APIKey, "tns-api-key", T.APIKey, "TNS API key (or KOSHKA_TNS_API_KEY)")
+	Cmd.Flags().StringVar(&T.Name, "tns-name", T.Name, "your full name, or your TNS user or bot name (or KOSHKA_TNS_NAME)")
+	Cmd.Flags().Int64Var(&T.ID, "tns-id", T.ID, "your TNS user or bot ID; leave out to be a guest (or KOSHKA_TNS_ID)")
+	Cmd.Flags().StringVar(&T.Type, "tns-type", T.Type, "guest, user or bot; guessed from --tns-id if left out (or KOSHKA_TNS_TYPE)")
 	return Cmd
 }
 

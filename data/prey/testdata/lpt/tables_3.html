@@ -1,0 +1,550 @@
+
+
+<!DOCTYPE html>
+<html data-bs-theme="light">
+    <head>
+        <title>
+          
+          LPT catalogue
+          
+        </title>
+        <link rel="stylesheet" href="/static/published/published-style.css">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+        <link rel="shortcut icon" type="image/png" href="/static/favicon.png" >
+        <script src='https://cdn.plot.ly/plotly-2.35.2.min.js'></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/14.6.0/math.js" integrity="sha512-UuQC26OPo7O/ZQ67xAOTzBlQXFaSsJpguqrs+nFJL2GFG2+9Gm1RZzBTvEyM9aBy+cOzlJ4eNX0m2IGv2oPu1w==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+        <script type="text/javascript" src="/static/common/common.js"></script>
+    </head>
+    <body>
+        
+        <nav class="navbar navbar-expand-lg navbar-light bg-light">
+            <div class="container-fluid">
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMainMenu" aria-controls="navbarMainMenu" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarMainMenu">
+                    <!--<a class="navbar-brand" href="/published/galactic_view">LPT catalogue</a>-->
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                        <li class="nav-item">
+                            <a class="nav-link" href="/published/galactic_view">Galactic map</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/published/tables/1">Tables</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/published/references/">References</a>
+                        </li>
+			<!--
+                        <li class="nav-item">
+                            <a class="nav-link" href="/published/ppdot">P-Ṗ diagram</a>
+                        </li>
+			-->
+                        
+                    </ul>
+                </div>
+                <div>
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                        
+                        <li class="nav-item"><a href="/published/login/" class="nav-link">Login</a></li>
+                        
+                    </ul>
+                </div>
+            </div>
+        </nav>
+        
+        
+
+<h1 class="visually-hidden">LPT parameters</h1>
+
+<nav class="navbar navbar-expand-lg">
+  <div class="container-fluid">
+    <div class="collapse navbar-collapse">
+      <div class="navbar-nav">
+        
+        
+        <a class="nav-link" href="/published/tables/1">Main</a>
+        
+        
+        
+        <a class="nav-link" href="/published/tables/2">Polarisation</a>
+        
+        
+        
+        <span class="nav-link nav-link-active" style="cursor: default;">Position</span>
+        
+        
+      </div>
+    </div>
+  </div>
+</nav>
+
+<table class="table">
+    <tr>
+        <th>LPT</th>
+        <th>Progenitor</th>
+        
+        <th>
+            Declination
+            
+            <br>
+            (°)
+            
+        </th>
+        
+        <th>
+            Dispersion measure
+            
+            <br>
+            (pc cm⁻³)
+            
+        </th>
+        
+        <th>
+            Distance
+            
+            <br>
+            (kpc)
+            
+        </th>
+        
+        <th>
+            Right ascension
+            
+            <br>
+            (°)
+            
+        </th>
+        
+    </tr>
+    
+    <tr>
+        <td><a href="/published/ulp/14">AR Scorpii</a></td>
+        <td>WD pulsar<sup><a href="/published/references/#ref_11">[ref]</a></sup></td>
+        
+        <td></td>
+        
+        <td></td>
+        
+        <td>0.116 ± 0.016 <sup><a href="/published/references/#ref_11">[ref]</a></sup></td>
+        
+        <td></td>
+        
+    </tr>
+    
+    <tr>
+        <td><a href="/published/ulp/17">ASKAP J142431.2-612611</a></td>
+        <td></td>
+        
+        <td>-61:26:10.8 ± 0.2 <sup><a href="/published/references/#ref_53">[ref]</a></sup></td>
+        
+        <td>< 1400 <sup><a href="/published/references/#ref_53">[ref]</a></sup></td>
+        
+        <td></td>
+        
+        <td>14:24:31.40 ± 0.03 <sup><a href="/published/references/#ref_53">[ref]</a></sup></td>
+        
+    </tr>
+    
+    <tr>
+        <td><a href="/published/ulp/18">ASKAP J144834-685644</a></td>
+        <td>WD+__<sup><a href="/published/references/#ref_21">[ref]</a></sup></td>
+        
+        <td>-68:56:44.1 ± 0.3 <sup><a href="/published/references/#ref_21">[ref]</a></sup></td>
+        
+        <td></td>
+        
+        <td></td>
+        
+        <td>14:48:34.29 ± 0.02 <sup><a href="/published/references/#ref_21">[ref]</a></sup></td>
+        
+    </tr>
+    
+    <tr>
+        <td><a href="/published/ulp/34">ASKAP J174508.9−505149</a></td>
+        <td>Polar?<sup><a href="/published/references/#ref_55">[ref]</a></sup></td>
+        
+        <td>-50:51:49.86 ± 0.03 <sup><a href="/published/references/#ref_55">[ref]</a></sup></td>
+        
+        <td></td>
+        
+        <td>0.40 - 9.10 <sup><a href="/published/references/#ref_55">[ref]</a></sup></td>
+        
+        <td>17:45:08.929 ± 0.060 <sup><a href="/published/references/#ref_55">[ref]</a></sup></td>
+        
+    </tr>
+    
+    <tr>
+        <td><a href="/published/ulp/10">ASKAP J175534.9-252749.1</a></td>
+        <td>NS??<sup><a href="/published/references/#ref_7">[ref]</a></sup><br>WD+__??<sup><a href="/published/references/#ref_19">[ref]</a></sup></td>
+        
+        <td>-25:27:49.9 ± 0.4 <sup><a href="/published/references/#ref_19">[ref]</a></sup><br>-25:27:49.1 <sup><a href="/published/references/#ref_7">[ref]</a></sup></td>
+        
+        <td>710<span class='supsub'><sup>200</sup><sub>-180</sub></span> <sup><a href="/published/references/#ref_7">[ref]</a></sup><br>733 ± 22 <sup><a href="/published/references/#ref_19">[ref]</a></sup></td>
+        
+        <td>~ 4.7 <sup><a href="/published/references/#ref_7">[ref]</a></sup></td>
+        
+        <td>17:55:34.87 ± 0.02 <sup><a href="/published/references/#ref_19">[ref]</a></sup><br>17:55:34.90 <sup><a href="/published/references/#ref_7">[ref]</a></sup></td>
+        
+    </tr>
+    
+    <tr>
+        <td><a href="/published/ulp/4">ASKAP J183950.5-075635.0</a></td>
+        <td>NS<sup><a href="/published/references/#ref_16">[ref]</a></sup></td>
+        
+        <td>-07:56:39.17 <sup><a href="/published/references/#ref_16">[ref]</a></sup></td>
+        
+        <td>188.4 ± 1.7 <sup><a href="/published/references/#ref_16">[ref]</a></sup></td>
+        
+        <td></td>
+        
+        <td>18:39:50.57 <sup><a href="/published/references/#ref_16">[ref]</a></sup></td>
+        
+    </tr>
+    
+    <tr>
+        <td><a href="/published/ulp/7">ASKAP J193505.1+214841.0</a></td>
+        <td>NS??<sup><a href="/published/references/#ref_6">[ref]</a></sup></td>
+        
+        <td>+21:48:41.0 ± 1.5 <sup><a href="/published/references/#ref_6">[ref]</a></sup></td>
+        
+        <td>145.8 ± 3.5 <sup><a href="/published/references/#ref_6">[ref]</a></sup></td>
+        
+        <td></td>
+        
+        <td>19:35:05.1 ± 1.5 <sup><a href="/published/references/#ref_6">[ref]</a></sup></td>
+        
+    </tr>
+    
+    <tr>
+        <td><a href="/published/ulp/5">ASKAP/DART J1832-0911</a></td>
+        <td>Magnetar?<sup><a href="/published/references/#ref_13">[ref]</a></sup><br>Magnetic WD?<sup><a href="/published/references/#ref_13">[ref]</a></sup><br>NS?<sup><a href="/published/references/#ref_14">[ref]</a></sup></td>
+        
+        <td>-09:11:34 ± 8 <sup><a href="/published/references/#ref_14">[ref]</a></sup><br>-09:11:15.297 ± 0.005 <sup><a href="/published/references/#ref_13">[ref]</a></sup></td>
+        
+        <td>458 ± 14 <sup><a href="/published/references/#ref_13">[ref]</a></sup><br>464.5 ± 0.7 <sup><a href="/published/references/#ref_14">[ref]</a></sup><br>480 ± 45 <sup><a href="/published/references/#ref_14">[ref]</a></sup></td>
+        
+        <td>4.5<span class='supsub'><sup>1.2</sup><sub>-0.5</sub></span> <sup><a href="/published/references/#ref_13">[ref]</a></sup></td>
+        
+        <td>18:32:48.4589 ± 0.0003 <sup><a href="/published/references/#ref_13">[ref]</a></sup><br>18:32:48.8 ± 0.1 <sup><a href="/published/references/#ref_14">[ref]</a></sup></td>
+        
+    </tr>
+    
+    <tr>
+        <td><a href="/published/ulp/11">CHIME J0630+25</a></td>
+        <td>NS<sup><a href="/published/references/#ref_8">[ref]</a></sup></td>
+        
+        <td>+25:26:24 ± 60 <sup><a href="/published/references/#ref_8">[ref]</a></sup></td>
+        
+        <td>22 ± 1 <sup><a href="/published/references/#ref_8">[ref]</a></sup></td>
+        
+        <td>0.17<span class='supsub'><sup>0.31</sup><sub>-0.10</sub></span> <sup><a href="/published/references/#ref_8">[ref]</a></sup></td>
+        
+        <td>06:30:38.40 ± 4.43 <sup><a href="/published/references/#ref_8">[ref]</a></sup></td>
+        
+    </tr>
+    
+    <tr>
+        <td><a href="/published/ulp/19">CHIME J1634+44 / ILT J163430+445010</a></td>
+        <td>NS?<sup><a href="/published/references/#ref_17">[ref]</a></sup><br>WD+__?<sup><a href="/published/references/#ref_18">[ref]</a></sup></td>
+        
+        <td>+44:50:10 ± 2 <sup><a href="/published/references/#ref_18">[ref]</a></sup><br>+44:50:13.5 ± 1.1 <sup><a href="/published/references/#ref_17">[ref]</a></sup></td>
+        
+        <td>22.5 ± 5.5 <sup><a href="/published/references/#ref_18">[ref]</a></sup></td>
+        
+        <td>1.0 - 4.2 <sup><a href="/published/references/#ref_18">[ref]</a></sup></td>
+        
+        <td>16:34:30.0 <sup><a href="/published/references/#ref_17">[ref]</a></sup><br>16:34:30 ± 2 <sup><a href="/published/references/#ref_18">[ref]</a></sup></td>
+        
+    </tr>
+    
+    <tr>
+        <td><a href="/published/ulp/22">CU Virginis</a></td>
+        <td>MRP<sup><a href="/published/references/#ref_28">[ref]</a></sup></td>
+        
+        <td></td>
+        
+        <td></td>
+        
+        <td>0.080 ± 0.006 <sup><a href="/published/references/#ref_28">[ref]</a></sup></td>
+        
+        <td></td>
+        
+    </tr>
+    
+    <tr>
+        <td><a href="/published/ulp/15">eRASSU J191213.72-441045.1</a></td>
+        <td>WD pulsar<sup><a href="/published/references/#ref_12">[ref]</a></sup></td>
+        
+        <td>-44:10:45.10 ± 0.05 <sup><a href="/published/references/#ref_12">[ref]</a></sup></td>
+        
+        <td></td>
+        
+        <td>0.237 ± 0.005 <sup><a href="/published/references/#ref_12">[ref]</a></sup></td>
+        
+        <td>19:12:13.720 ± 0.005 <sup><a href="/published/references/#ref_12">[ref]</a></sup></td>
+        
+    </tr>
+    
+    <tr>
+        <td><a href="/published/ulp/6">GCRT J1745-3009</a></td>
+        <td>NS+NS<sup><a href="/published/references/#ref_24">[ref]</a></sup><br>Magnetar?<sup><a href="/published/references/#ref_3">[ref]</a></sup><br>NS???<sup><a href="/published/references/#ref_3">[ref]</a></sup><br>WD pulsar?<sup><a href="/published/references/#ref_5">[ref]</a></sup><br>WD pulsar<sup><a href="/published/references/#ref_25">[ref]</a></sup></td>
+        
+        <td>-30:09:52 ± 10 <sup><a href="/published/references/#ref_3">[ref]</a></sup></td>
+        
+        <td></td>
+        
+        <td></td>
+        
+        <td>17:45:05.0 ± 0.8 <sup><a href="/published/references/#ref_3">[ref]</a></sup></td>
+        
+    </tr>
+    
+    <tr>
+        <td><a href="/published/ulp/2">GLEAM-X J0704-37</a></td>
+        <td>WD+MD<sup><a href="/published/references/#ref_23">[ref]</a></sup></td>
+        
+        <td>-37:06:14.30 <sup><a href="/published/references/#ref_15">[ref]</a></sup></td>
+        
+        <td>36.541 ± 0.005 <sup><a href="/published/references/#ref_15">[ref]</a></sup></td>
+        
+        <td>~ 0.4 <sup><a href="/published/references/#ref_23">[ref]</a></sup></td>
+        
+        <td>07:04:13.19 <sup><a href="/published/references/#ref_15">[ref]</a></sup></td>
+        
+    </tr>
+    
+    <tr>
+        <td><a href="/published/ulp/1">GLEAM-X J162759.5−523504.3</a></td>
+        <td>Magnetar<sup><a href="/published/references/#ref_26">[ref]</a></sup><br>Magnetar?<sup><a href="/published/references/#ref_1">[ref]</a></sup></td>
+        
+        <td>-52:35:04.3 ± 2.0 <sup><a href="/published/references/#ref_1">[ref]</a></sup></td>
+        
+        <td>57 ± 1 <sup><a href="/published/references/#ref_1">[ref]</a></sup></td>
+        
+        <td>1.3 ± 0.5 <sup><a href="/published/references/#ref_1">[ref]</a></sup></td>
+        
+        <td>16:27:59.5 ± 0.2 <sup><a href="/published/references/#ref_1">[ref]</a></sup></td>
+        
+    </tr>
+    
+    <tr>
+        <td><a href="/published/ulp/16">GPM J071507-114153</a></td>
+        <td>WD+GS<sup><a href="/published/references/#ref_61">[ref]</a></sup></td>
+        
+        <td>-11:41:53.4 ± 0.3 <sup><a href="/published/references/#ref_61">[ref]</a></sup></td>
+        
+        <td>~ 186 ± 3 <sup><a href="/published/references/#ref_61">[ref]</a></sup></td>
+        
+        <td>3.6 <sup><a href="/published/references/#ref_61">[ref]</a></sup><br>7.4 <sup><a href="/published/references/#ref_61">[ref]</a></sup></td>
+        
+        <td>07:15:07.37 ± 0.02 <sup><a href="/published/references/#ref_61">[ref]</a></sup></td>
+        
+    </tr>
+    
+    <tr>
+        <td><a href="/published/ulp/3">GPM J1839-10</a></td>
+        <td>WD+MD?<sup><a href="/published/references/#ref_22">[ref]</a></sup></td>
+        
+        <td>-10:31:49.37 ± 0.15 <sup><a href="/published/references/#ref_2">[ref]</a></sup></td>
+        
+        <td>273.5 ± 2.5 <sup><a href="/published/references/#ref_2">[ref]</a></sup></td>
+        
+        <td>5.7 ± 2.9 <sup><a href="/published/references/#ref_2">[ref]</a></sup></td>
+        
+        <td>18:39:02.00 ± 0.01 <sup><a href="/published/references/#ref_2">[ref]</a></sup></td>
+        
+    </tr>
+    
+    <tr>
+        <td><a href="/published/ulp/26">HD 12447</a></td>
+        <td>MRP<sup><a href="/published/references/#ref_41">[ref]</a></sup></td>
+        
+        <td></td>
+        
+        <td></td>
+        
+        <td>0.050 ± 0.002 <sup><a href="/published/references/#ref_42">[ref]</a></sup></td>
+        
+        <td></td>
+        
+    </tr>
+    
+    <tr>
+        <td><a href="/published/ulp/23">HD 133880</a></td>
+        <td>MRP<sup><a href="/published/references/#ref_30">[ref]</a></sup></td>
+        
+        <td></td>
+        
+        <td></td>
+        
+        <td>0.1053 ± 0.0009 <sup><a href="/published/references/#ref_34">[ref]</a></sup></td>
+        
+        <td></td>
+        
+    </tr>
+    
+    <tr>
+        <td><a href="/published/ulp/27">HD 142301</a></td>
+        <td>MRP<sup><a href="/published/references/#ref_45">[ref]</a></sup></td>
+        
+        <td></td>
+        
+        <td></td>
+        
+        <td>0.144 ± 0.001 <sup><a href="/published/references/#ref_34">[ref]</a></sup></td>
+        
+        <td></td>
+        
+    </tr>
+    
+    <tr>
+        <td><a href="/published/ulp/25">HD 142990</a></td>
+        <td>MRP<sup><a href="/published/references/#ref_39">[ref]</a></sup></td>
+        
+        <td></td>
+        
+        <td></td>
+        
+        <td>0.1428 ± 0.0018 <sup><a href="/published/references/#ref_34">[ref]</a></sup></td>
+        
+        <td></td>
+        
+    </tr>
+    
+    <tr>
+        <td><a href="/published/ulp/28">HD 147933</a></td>
+        <td>MRP<sup><a href="/published/references/#ref_48">[ref]</a></sup></td>
+        
+        <td></td>
+        
+        <td></td>
+        
+        <td>0.140 ± 0.004 <sup><a href="/published/references/#ref_42">[ref]</a></sup></td>
+        
+        <td></td>
+        
+    </tr>
+    
+    <tr>
+        <td><a href="/published/ulp/29">HD 19832</a></td>
+        <td>MRP<sup><a href="/published/references/#ref_41">[ref]</a></sup></td>
+        
+        <td></td>
+        
+        <td></td>
+        
+        <td>0.127 ± 0.001 <sup><a href="/published/references/#ref_34">[ref]</a></sup></td>
+        
+        <td></td>
+        
+    </tr>
+    
+    <tr>
+        <td><a href="/published/ulp/24">HD 35298</a></td>
+        <td>MRP<sup><a href="/published/references/#ref_35">[ref]</a></sup></td>
+        
+        <td></td>
+        
+        <td></td>
+        
+        <td>0.3586 ± 0.0073 <sup><a href="/published/references/#ref_34">[ref]</a></sup></td>
+        
+        <td></td>
+        
+    </tr>
+    
+    <tr>
+        <td><a href="/published/ulp/30">HD 45583</a></td>
+        <td>MRP<sup><a href="/published/references/#ref_41">[ref]</a></sup></td>
+        
+        <td></td>
+        
+        <td></td>
+        
+        <td>0.314 ± 0.004 <sup><a href="/published/references/#ref_34">[ref]</a></sup></td>
+        
+        <td></td>
+        
+    </tr>
+    
+    <tr>
+        <td><a href="/published/ulp/13">ILT J110160.52+552119.62</a></td>
+        <td>WD+MD<sup><a href="/published/references/#ref_9">[ref]</a></sup></td>
+        
+        <td>+55:21:19.60 ± 0.39 <sup><a href="/published/references/#ref_9">[ref]</a></sup></td>
+        
+        <td>16 ± 6 <sup><a href="/published/references/#ref_9">[ref]</a></sup></td>
+        
+        <td>0.504<span class='supsub'><sup>0.148</sup><sub>-0.109</sub></span> <sup><a href="/published/references/#ref_9">[ref]</a></sup></td>
+        
+        <td>11:01:50.5 ± 1.9 <sup><a href="/published/references/#ref_9">[ref]</a></sup></td>
+        
+    </tr>
+    
+    <tr>
+        <td><a href="/published/ulp/35">LPT J155543.7-563102</a></td>
+        <td></td>
+        
+        <td>-56:31:02.6 ± 1.0 <sup><a href="/published/references/#ref_59">[ref]</a></sup></td>
+        
+        <td></td>
+        
+        <td></td>
+        
+        <td>15:55:43.67 ± 0.12 <sup><a href="/published/references/#ref_59">[ref]</a></sup></td>
+        
+    </tr>
+    
+    <tr>
+        <td><a href="/published/ulp/20">SDSS J230641.47+244055.8</a></td>
+        <td>WD pulsar<sup><a href="/published/references/#ref_20">[ref]</a></sup></td>
+        
+        <td></td>
+        
+        <td></td>
+        
+        <td>1.25 ± 0.02 <sup><a href="/published/references/#ref_20">[ref]</a></sup></td>
+        
+        <td></td>
+        
+    </tr>
+    
+</table>
+
+
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    </body>
+</html>
+
+<script>
+    function toggle_navmenu(navbarItem, id) {
+        // Get the menu element
+        navmenu = document.getElementById(id);
+        display = window.getComputedStyle(navmenu, null).display;
+        if (display === "none") {
+            // Go through and turn display to none for all (other) navmenus
+            navmenus = document.getElementsByClassName('navmenu');
+            navbarItems = document.getElementsByClassName('navbar-item');
+            Array.prototype.forEach.call(navmenus, e => { e.style.display = "none"; });
+            Array.prototype.forEach.call(navbarItems, e => { e.style.backgroundColor = "var(--black--bg)"; });
+
+            // Turn on just _this_ one
+            navbarItem.style.backgroundColor = "#333";
+            navmenu.style.display = "flex";
+
+            // If it's on the right navbar...
+            if (navbarItem.classList.contains("navmenu-right")) {
+                // ...position the nabmenu to be flush right with the corresponding navbarItem
+                offsetRight = window.innerWidth - navbarItem.offsetLeft - navbarItem.offsetWidth;
+                navmenu.style.right = offsetRight + "px";
+            } else {
+                // Otherwise, position the nabmenu to be flush left with the corresponding navbarItem
+                navmenu.style.left = navbarItem.offsetLeft + "px";
+            }
+        } else {
+            navbarItem.style.backgroundColor = "var(--black--bg)";
+            navmenu.style.display = "none";
+        }
+    }
+</script>

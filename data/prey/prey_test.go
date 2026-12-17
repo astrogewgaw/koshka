@@ -2,6 +2,7 @@ package prey
 
 import (
 	"math"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
@@ -153,49 +154,216 @@ func TestParseMcGill(T *testing.T) {
 	Near(T, "~2 kpc", Magnetars[2].DIST, 2, 1e-9)
 }
 
-// The TNS fixture is synthetic: it has the shape of the public objects CSV, not its contents.
+// The TNS fixture is a trimmed copy of the real list of public FRBs.
 func TestParseTNS(T *testing.T) {
-	FRBs, Version, err := ParseTNS(Open(T, "tns_public_objects.csv"))
+	FRBs, Version, err := ParseTNS(Open(T, "tns_public_frbs.csv"))
 	if err != nil {
 		T.Fatal(err)
 	}
 	if Version != "2026-12-17 00:00:00" {
 		T.Errorf("version: got %q", Version)
 	}
-	if len(FRBs) != 2 {
-		T.Fatalf("got %d FRBs, want 2 (and no supernovae)", len(FRBs))
+	// Five rows, but FRB 20240711A was observed twice: it should only appear once.
+	if len(FRBs) != 4 {
+		T.Fatalf("got %d FRBs, want 4", len(FRBs))
 	}
-	F := FRBs[0]
-	if F.NAME.String != "FRB 20180916B" || F.INTERNAL_NAMES.String != "FRB180916.J0158+65" {
-		T.Errorf("name: got %q / %q", F.NAME.String, F.INTERNAL_NAMES.String)
+	ByName := map[string]data.FRB{}
+	for _, F := range FRBs {
+		ByName[F.NAME.String] = F
 	}
-	Near(T, "RAJD", F.RAJD, 29.50312, 1e-9)
-	if F.RAJ.String != "01:58:00.75" {
-		T.Errorf("RAJ: got %q", F.RAJ.String)
+	R3 := ByName["FRB 20180916B"]
+	if R3.TNS_NAME.String != "FRB20180916B" || R3.REPEATER.String != "FRB 20180916B" {
+		T.Errorf("FRB 20180916B: got %q, repeater %q", R3.TNS_NAME.String, R3.REPEATER.String)
 	}
-	if F.REPORTING_GROUP.String != "CHIME" {
-		T.Errorf("reporting group: got %q", F.REPORTING_GROUP.String)
+	Near(T, "DM", R3.DM, 347.76, 1e-9)
+	Near(T, "RAJD", R3.RAJD, 29.17, 1e-9)
+	if R3.REPORTING_GROUP.String != "CHIMEFRB" {
+		T.Errorf("reporting group: got %q", R3.REPORTING_GROUP.String)
+	}
+	Single := ByName["FRB 20200428A"] // A one-off CHIME burst.
+	if Single.REPEATER.Valid {
+		T.Errorf("FRB 20200428A is not listed as a repeat, got %q", Single.REPEATER.String)
+	}
+	if ByName["FRB 20240711A"].REPORTING_GROUP.String != "MeerTRAP" {
+		T.Error("FRB 20240711A should come from MeerTRAP")
+	}
+	if FRBs[0].NAME.String != "FRB 20261029A" || !FRBs[0].DM.Valid {
+		T.Errorf("the first FRB: got %q", FRBs[0].NAME.String)
 	}
 }
 
 func TestTNSMarker(T *testing.T) {
-	Got := TNSMarker(TNS{BotID: "123", BotName: "koshka"})
-	if Got != `tns_marker{"tns_id": "123", "type": "bot", "name": "koshka"}` {
-		T.Errorf("got %s", Got)
+	for _, C := range []struct {
+		Who  TNS
+		Want string
+	}{
+		{TNS{Name: "Felis Catus"}, `tns_marker{"tns_id":0,"type":"guest","name":"Felis Catus"}`},
+		{TNS{ID: 42, Name: "felis"}, `tns_marker{"tns_id":42,"type":"user","name":"felis"}`},
+		{TNS{ID: 7, Type: "bot", Name: "koshka_bot"}, `tns_marker{"tns_id":7,"type":"bot","name":"koshka_bot"}`},
+		{TNS{Name: `Tom "the cat"`}, `tns_marker{"tns_id":0,"type":"guest","name":"Tom \"the cat\""}`},
+	} {
+		if Got := TNSMarker(C.Who); Got != C.Want {
+			T.Errorf("got %s, want %s", Got, C.Want)
+		}
 	}
 }
 
-func TestParseLPTs(T *testing.T) {
-	LPTs, err := ParseLPTs(strings.NewReader(string(LPTList)))
+func LPTFixtures(T *testing.T) []data.LPT {
+	T.Helper()
+	var Pages []LPTPage
+	Main, _ := os.ReadFile("testdata/lpt/tables_1.html")
+	for _, Tab := range TableLinks(Main) {
+		Body, err := os.ReadFile("testdata/lpt/tables_" + Tab.Href[len("/published/tables/"):] + ".html")
+		if err != nil {
+			T.Fatal(err)
+		}
+		Pages = append(Pages, LPTPage{Name: Tab.Name, Body: Body})
+	}
+	Base, _ := url.Parse(LPTURL)
+	LPTs, err := ParseLPTCatalogue(Pages, Open(T, "lpt/references.html"), Base)
 	if err != nil {
 		T.Fatal(err)
 	}
-	if len(LPTs) < 10 {
-		T.Errorf("only %d LPTs", len(LPTs))
+	return LPTs
+}
+
+func TestTableLinks(T *testing.T) {
+	Main, _ := os.ReadFile("testdata/lpt/tables_1.html")
+	Links := TableLinks(Main)
+	var Names []string
+	for _, L := range Links {
+		Names = append(Names, L.Name)
 	}
+	if strings.Join(Names, ",") != "Main,Polarisation,Position" {
+		T.Errorf("got tables %v", Links)
+	}
+}
+
+func TestParseLPTValue(T *testing.T) {
+	for _, C := range []struct {
+		Text       string
+		Value, Err float64
+		Qualifier  string
+		Low, High  float64
+	}{
+		{"117 ± 1", 117, 1, "", 0, 0},
+		{"(3.9 ± 0.5) × 10^-13", 3.9e-13, 0.5e-13, "", 0, 0},
+		{"~ (0 ± 22) × 10^-9", 0, 22e-9, "~", 0, 0},
+		{"< 1.6 × 10^-7", 1.6e-7, 0, "<", 0, 0},
+		{"≲ 3.6 × 10^-13", 3.6e-13, 0, "≲", 0, 0},
+		{"< 1400", 1400, 0, "<", 0, 0},
+		{"> -1", -1, 0, ">", 0, 0},
+		{"-222", -222, 0, "", 0, 0},
+		{"4841.94 +0.12/-0.14", 4841.94, 0.13, "", 0, 0},
+		{"-2.99 - -2.27", 0, 0, "range", -2.99, -2.27},
+		{"0.40 - 9.10", 0, 0, "range", 0.40, 9.10},
+		{"-61:26:10.8 ± 0.2", -(61 + 26.0/60 + 10.8/3600), 0.2, "", 0, 0},
+	} {
+		M := ParseLPTValue(C.Text)
+		if M.QUALIFIER.String != C.Qualifier {
+			T.Errorf("%q: qualifier %q, want %q", C.Text, M.QUALIFIER.String, C.Qualifier)
+		}
+		if C.Qualifier == "range" {
+			Near(T, C.Text+" low", M.LOW, C.Low, 1e-9)
+			Near(T, C.Text+" high", M.HIGH, C.High, 1e-9)
+			continue
+		}
+		if C.Value == 0 {
+			if !M.VALUE.Valid || M.VALUE.Float64 != 0 {
+				T.Errorf("%q: value %v, want 0", C.Text, M.VALUE)
+			}
+		} else {
+			Near(T, C.Text, M.VALUE, C.Value, 1e-9)
+		}
+		if C.Err != 0 {
+			Near(T, C.Text+" error", M.ERR, C.Err, 1e-9)
+		}
+	}
+}
+
+func TestParseLPTCatalogue(T *testing.T) {
+	LPTs := LPTFixtures(T)
+	if len(LPTs) != 28 {
+		T.Fatalf("got %d LPTs, want 28", len(LPTs))
+	}
+	ByName := map[string]data.LPT{}
 	for _, L := range LPTs {
-		if !L.P0.Valid || !L.RAJD.Valid || !L.YEAR.Valid || !L.REF.Valid {
-			T.Errorf("%s is missing its period, position, year or reference", L.NAME.String)
+		ByName[L.NAME.String] = L
+	}
+
+	G := ByName["GLEAM-X J162759.5−523504.3"]
+	if G.ALIASES.String != "GLEAM-X J162759.5-523504.3" {
+		T.Errorf("the ASCII alias: got %q", G.ALIASES.String)
+	}
+	if !G.P0.Valid || !G.DM.Valid || !G.RAJD.Valid {
+		T.Errorf("GLEAM-X J1627 is missing its period, DM or position: %+v", G)
+	}
+	if !strings.Contains(G.REFS.String, "Hurley-Walker et al. (2022)") {
+		T.Errorf("GLEAM-X J1627's references: got %q", G.REFS.String)
+	}
+
+	A := ByName["ASKAP J142431.2-612611"]
+	Near(T, "ASKAP J1424 period", A.P0, 2147.27, 1e-9)
+	if A.DM.Valid || A.DM_TEXT.String != "< 1400" {
+		T.Errorf("an upper limit on the DM should stay text: %v %q", A.DM, A.DM_TEXT.String)
+	}
+	for _, M := range A.MEASUREMENTS {
+		if M.PARAMETER.String == "Right ascension" {
+			Near(T, "RA in degrees", M.VALUE, (14+24.0/60+31.40/3600)*15, 1e-9)
+		}
+	}
+	if A.RAJ.String != "14:24:31.40" || A.DECJ.String != "-61:26:10.8" {
+		T.Errorf("ASKAP J1424's position from the Position table: got %q %q", A.RAJ.String, A.DECJ.String)
+	}
+	// The RM appears in both the Main and Polarisation tables, but is one measurement.
+	RMs := 0
+	for _, M := range A.MEASUREMENTS {
+		if M.PARAMETER.String == "Rotation measure" {
+			RMs++
+			if M.REF.String == "" || M.DOI.String == "" {
+				T.Errorf("the RM should carry its reference: %+v", M)
+			}
+		}
+	}
+	if RMs != 1 {
+		T.Errorf("got %d RM measurements for ASKAP J1424, want 1", RMs)
+	}
+
+	// The most precise period wins the summary; every period is kept as text.
+	D := ByName["ASKAP/DART J1832-0911"]
+	Near(T, "ASKAP/DART J1832 period", D.P0, 2656.2412, 1e-12)
+	if strings.Count(D.P0_TEXT.String, ";") != 2 {
+		T.Errorf("all three periods should be kept: %q", D.P0_TEXT.String)
+	}
+
+	// No position in the tables, so it comes from the name.
+	S := ByName["SDSS J230641.47+244055.8"]
+	if S.RAJ.String != "23:06:41.47" || S.DECJ.String != "+24:40:55.8" {
+		T.Errorf("SDSS J2306's position from its name: got %q %q", S.RAJ.String, S.DECJ.String)
+	}
+
+	// Values from the Polarisation table land on the same object.
+	I := ByName["ILT J110160.52+552119.62"]
+	if !I.LIN_POL.Valid || I.CIRC_POL_TEXT.String != "< 1.6" {
+		T.Errorf("ILT J1101's polarisation: lin %v, circ %q", I.LIN_POL, I.CIRC_POL_TEXT.String)
+	}
+}
+
+func TestPositionFromName(T *testing.T) {
+	for Name, Want := range map[string][2]string{
+		"GPM J1839-10":               {"18:39", "-10"},
+		"ASKAP J1935+2148":           {"19:35", "+21:48"},
+		"GLEAM-X J162759.5−523504.3": {"16:27:59.5", "-52:35:04.3"},
+	} {
+		RA, Dec, ok := PositionFromName(Name)
+		if Name == "GPM J1839-10" {
+			if ok {
+				T.Errorf("%s has too short a name for a position, got %q %q", Name, RA, Dec)
+			}
+			continue
+		}
+		if !ok || RA != Want[0] || Dec != Want[1] {
+			T.Errorf("%s: got %q %q, want %v", Name, RA, Dec, Want)
 		}
 	}
 }

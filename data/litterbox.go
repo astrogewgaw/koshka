@@ -150,7 +150,7 @@ func (P Provenance) Breed() string {
 		"rrats":     "RRATalog",
 		"frbs":      "TNS",
 		"magnetars": "McGill",
-		"lpts":      "Кошка",
+		"lpts":      "LPT catalogue",
 	}[P.CATALOG]
 	Version := P.VERSION
 	if Version == "web" || Version == "" {

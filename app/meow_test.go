@@ -138,8 +138,8 @@ func TestTheCatWanders(T *testing.T) {
 	if C.Kitty().Name() != "LPTs" {
 		T.Fatalf("Shift+Tab twice should wrap round to LPTs, not %s", C.Kitty().Name())
 	}
-	if !strings.Contains(Screen(C), "GPM J1839-10") {
-		T.Error("the LPTs tab should list GPM J1839-10")
+	if !strings.Contains(Screen(C), "AR Scorpii") {
+		T.Error("the LPTs tab should list AR Scorpii")
 	}
 }
 
@@ -151,7 +151,7 @@ func TestTheCatSearchesEverything(T *testing.T) {
 	}
 	C = Type(T, C, "1935")
 	S := Screen(C)
-	for _, Want := range []string{"ASKAP J1935+2148", "Magnetars (1)", "LPTs (1)"} {
+	for _, Want := range []string{"ASKAP J193505.1+214841.0", "Magnetars (1)", "LPTs (1)"} {
 		if !strings.Contains(S, Want) {
 			T.Errorf("searching for 1935 should show %q", Want)
 		}

@@ -37,7 +37,7 @@ func TestHuntersSkipFRBsWithoutTNS(T *testing.T) {
 		T.Errorf("got %d hunters and %d warnings", len(Chosen), len(Warnings))
 	}
 
-	Chosen, _, _ = ChooseHunters(nil, prey.TNS{BotID: "1", BotName: "cat", APIKey: "k"})
+	Chosen, _, _ = ChooseHunters(nil, prey.TNS{Name: "Felis Catus"})
 	if len(Chosen) != len(prey.Hunters) {
 		T.Error("with TNS credentials, a full hunt should include FRBs")
 	}
@@ -56,7 +56,7 @@ func TestSniff(T *testing.T) {
 	if err != nil {
 		T.Fatal(err)
 	}
-	for _, Want := range []string{"SGR 1935+2154", "Magnetars", "ASKAP J1935+2148", "LPTs", "J1935+2154"} {
+	for _, Want := range []string{"SGR 1935+2154", "Magnetars", "ASKAP J193505.1+214841.0", "LPTs", "J1935+2154"} {
 		if !strings.Contains(Out, Want) {
 			T.Errorf("sniffing 1935 should find %q", Want)
 		}
@@ -70,7 +70,7 @@ func TestSniff(T *testing.T) {
 	if err := json.Unmarshal([]byte(Out), &Found); err != nil {
 		T.Fatal(err)
 	}
-	if len(Found) != 1 || len(Found["lpts"]) != 1 || Found["lpts"][0]["NAME"] != "ASKAP J1935+2148" {
+	if len(Found) != 1 || len(Found["lpts"]) != 1 || Found["lpts"][0]["NAME"] != "ASKAP J193505.1+214841.0" {
 		T.Errorf("sniffing only LPTs as JSON found %v", Found)
 	}
 

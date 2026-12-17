@@ -4,8 +4,9 @@
 //	go run ./cmd/hairball                  # Restock every cat-alog in data/koshka.db.
 //	go run ./cmd/hairball rrats magnetars  # Restock just these.
 //
-// FRBs come from the TNS, which needs KOSHKA_TNS_BOT_ID, KOSHKA_TNS_BOT_NAME and
-// KOSHKA_TNS_API_KEY. Without them, the FRB table is left as it was.
+// FRBs come from the TNS, which wants to know who is downloading them: set
+// KOSHKA_TNS_NAME to your full name (and KOSHKA_TNS_ID, KOSHKA_TNS_TYPE if you
+// have a TNS account or bot). Without it, the FRB table is left as it was.
 package main
 
 import (
