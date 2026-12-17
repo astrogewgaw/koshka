@@ -36,10 +36,12 @@ home page).
 | Magnetars     | Magnetars                    | [**McGill Online Magnetar Catalog**][mcgill]   |
 | LPTs          | Long-period radio transients | [**LPT catalogue**][lpt]                       |
 
-For LPTs, every table of the catalogue (main, polarisation and position) is combined: each
-object gets one row, using the most precise value reported for each parameter, and every
-reported value is kept, with its reference. Save a search with <kbd>Ctrl</kbd>+<kbd>S</kbd> or
-use `koshka sniff --json` to see them all.
+For LPTs, every table of the catalogue (main, polarisation and position) and every object's
+own page are combined, exactly as the catalogue writes them. Each object gets one row, showing
+the most precise value reported for each parameter. Every reported value is kept too, with its
+reference, confidence and frequency band, from orbits and masses to flux densities. Objects the
+catalogue gives no position for have none. Save a search with <kbd>Ctrl</kbd>+<kbd>S</kbd> or
+use `koshka sniff --json` to see everything.
 
 ### Usage
 

@@ -1,10 +1,9 @@
 package data
 
-import "fmt"
-
 // A long-period radio transient, from the LPT catalogue. Each object gets one
 // summary row, built from the most precise value reported for each parameter,
-// and every value from every table, with its reference, is kept in Measurements.
+// and every value from every table and from the object's own page, with its
+// reference, is kept in Measurements. Positions are only ever the catalogue's own.
 type LPT struct {
 	ID int64
 	Position
@@ -12,8 +11,8 @@ type LPT struct {
 	ALIASES    NullString // Other ways to write the name, e.g. with ASCII minus signs.
 	URL        NullString // The object's page in the LPT catalogue.
 	PROGENITOR NullString // What it is thought to be, e.g. "WD pulsar" or "NS?".
-	RAJ_ERR    NullFloat  // As the catalogue gives it, without units.
-	DECJ_ERR   NullFloat
+	RAJ_ERR    NullFloat  // Seconds of time, when the catalogue says so.
+	DECJ_ERR   NullFloat  // Arcseconds, when the catalogue says so.
 
 	P0            NullFloat // s.
 	P0_ERR        NullFloat
@@ -49,22 +48,26 @@ type LPT struct {
 
 // One value of one parameter of an LPT, as one paper reported it.
 type LPTMeasurement struct {
-	ID        int64      `json:"-"`
-	LPTID     int64      `json:"-"`
-	TAB       NullString // Which table (tab) of the LPT catalogue it came from.
-	PARAMETER NullString // E.g. "Period".
-	UNIT      NullString // E.g. "s".
-	TEXT      NullString // As written, e.g. "(3.9 ± 0.5) × 10^-13".
-	QUALIFIER NullString // "<", ">", "~", "≲", "≳" or "range"; empty for a plain value.
-	VALUE     NullFloat
-	ERR       NullFloat // Symmetric error, or the mean of the two asymmetric ones.
-	ERR_UP    NullFloat
-	ERR_DOWN  NullFloat
-	LOW       NullFloat // The ends of a range, like "60 - 90".
-	HIGH      NullFloat
-	REF       NullString // E.g. "Hurley-Walker et al. (2022)".
-	TITLE     NullString
-	DOI       NullString
+	ID         int64      `json:"-"`
+	LPTID      int64      `json:"-"`
+	PARAMETER  NullString // E.g. "Period", or "Orbit: period".
+	COMPONENT  NullString // "primary" or "secondary", for a part of a binary; empty for the system.
+	UNIT       NullString // E.g. "s".
+	TEXT       NullString // As written, e.g. "(3.9 ± 0.5) × 10^-13".
+	QUALIFIER  NullString // "<", ">", "~", "≲", "≳" or "range"; empty for a plain value.
+	VALUE      NullFloat
+	ERR        NullFloat  // Symmetric error, or the mean of the two asymmetric ones.
+	ERR_UNIT   NullString // When the error has a unit of its own, e.g. "s" or "″" for positions.
+	ERR_UP     NullFloat
+	ERR_DOWN   NullFloat
+	LOW        NullFloat // The ends of a range, like "60 - 90".
+	HIGH       NullFloat
+	CONFIDENCE NullString // E.g. "3σ", for limits.
+	FREQ_BAND  NullString // E.g. "72.0 - 231.0 MHz".
+	SOURCES    NullString // Where in the catalogue it appears, e.g. "Main; Object page".
+	REF        NullString // E.g. "Hurley-Walker et al. (2022)".
+	TITLE      NullString
+	DOI        NullString
 }
 
 // Long-period transients: the slowest cats in the litter.
@@ -77,10 +80,10 @@ func (LPTs) Columns() []Column {
 	return []Column{
 		{"NAME", "Name", 34},
 		{"PROGENITOR", "Progenitor", 14},
-		{"P0", "P", 11},
-		{"P1", "Ṗ", 16},
+		{"P0", "P", 20},
+		{"P1", "Ṗ", 22},
 		{"DM", "DM", 16},
-		{"DIST", "Dist", 14},
+		{"DIST", "Dist", 18},
 		{"RAJ", "RA", 13},
 		{"DECJ", "Dec", 13},
 	}
@@ -123,10 +126,10 @@ func (L LPTs) Search(Query string) ([]Row, error) {
 		Rows = append(Rows, Row{
 			"NAME":       X.NAME.Format(),
 			"PROGENITOR": X.PROGENITOR.Format(),
-			"P0":         X.P0.Format("%.6g"),
-			"P1":         Summary(X.P1, X.P1_ERR, X.P1_TEXT),
-			"DM":         Summary(X.DM, X.DM_ERR, X.DM_TEXT),
-			"DIST":       Summary(X.DIST, X.DIST_ERR, X.DIST_TEXT),
+			"P0":         FirstOf(X.P0_TEXT),
+			"P1":         FirstOf(X.P1_TEXT),
+			"DM":         FirstOf(X.DM_TEXT),
+			"DIST":       FirstOf(X.DIST_TEXT),
 			"RAJ":        X.RAJ.Format(),
 			"DECJ":       X.DECJ.Format(),
 		})
@@ -134,18 +137,7 @@ func (L LPTs) Search(Query string) ([]Row, error) {
 	return Rows, nil
 }
 
-// The summary value, with its error; or, failing that, the first value as written.
-func Summary(V, Err NullFloat, Text NullString) string {
-	switch {
-	case V.Valid && Err.Valid:
-		return fmt.Sprintf("%.4g ± %.2g", V.Float64, Err.Float64)
-	case V.Valid:
-		return fmt.Sprintf("%.4g", V.Float64)
-	}
-	return FirstOf(Text)
-}
-
-// The first of several values written as "a; b; c".
+// The first of several values written as "a; b; c": the one the summary uses, as the catalogue writes it.
 func FirstOf(S NullString) string {
 	Text := S.Format()
 	for i, R := range Text {

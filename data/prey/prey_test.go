@@ -4,6 +4,7 @@ import (
 	"math"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -219,8 +220,15 @@ func LPTFixtures(T *testing.T) []data.LPT {
 		}
 		Pages = append(Pages, LPTPage{Name: Tab.Name, Body: Body})
 	}
+	// A few objects' own pages; the rest get only what the tables say.
+	Objects := map[string][]byte{}
+	Found, _ := filepath.Glob("testdata/lpt/ulp/*.html")
+	for _, F := range Found {
+		Body, _ := os.ReadFile(F)
+		Objects["/published/ulp/"+strings.TrimSuffix(filepath.Base(F), ".html")] = Body
+	}
 	Base, _ := url.Parse(LPTURL)
-	LPTs, err := ParseLPTCatalogue(Pages, Open(T, "lpt/references.html"), Base)
+	LPTs, err := ParseLPTCatalogue(Pages, Objects, Open(T, "lpt/references.html"), Base)
 	if err != nil {
 		T.Fatal(err)
 	}
@@ -258,6 +266,7 @@ func TestParseLPTValue(T *testing.T) {
 		{"-2.99 - -2.27", 0, 0, "range", -2.99, -2.27},
 		{"0.40 - 9.10", 0, 0, "range", 0.40, 9.10},
 		{"-61:26:10.8 ± 0.2", -(61 + 26.0/60 + 10.8/3600), 0.2, "", 0, 0},
+		{"10^33", 1e33, 0, "", 0, 0},
 	} {
 		M := ParseLPTValue(C.Text)
 		if M.QUALIFIER.String != C.Qualifier {
@@ -329,17 +338,24 @@ func TestParseLPTCatalogue(T *testing.T) {
 		T.Errorf("got %d RM measurements for ASKAP J1424, want 1", RMs)
 	}
 
+	// A position from both the Position table and the object's page is one measurement,
+	// and the page tells us the error's unit.
+	for _, M := range A.MEASUREMENTS {
+		if M.PARAMETER.String == "Declination" && (M.SOURCES.String != "Position; Object page" || M.ERR_UNIT.String != "″") {
+			T.Errorf("ASKAP J1424's declination: got %+v", M)
+		}
+	}
+
 	// The most precise period wins the summary; every period is kept as text.
 	D := ByName["ASKAP/DART J1832-0911"]
 	Near(T, "ASKAP/DART J1832 period", D.P0, 2656.2412, 1e-12)
-	if strings.Count(D.P0_TEXT.String, ";") != 2 {
-		T.Errorf("all three periods should be kept: %q", D.P0_TEXT.String)
+	if strings.Count(D.P0_TEXT.String, ";") != 2 || !strings.HasPrefix(D.P0_TEXT.String, "2656.2412 ± 0.0003; ") {
+		T.Errorf("all three periods should be kept, the summary's first and as written: %q", D.P0_TEXT.String)
 	}
 
-	// No position in the tables, so it comes from the name.
-	S := ByName["SDSS J230641.47+244055.8"]
-	if S.RAJ.String != "23:06:41.47" || S.DECJ.String != "+24:40:55.8" {
-		T.Errorf("SDSS J2306's position from its name: got %q %q", S.RAJ.String, S.DECJ.String)
+	// Positions are only ever the catalogue's own: never guessed from a name.
+	if S := ByName["SDSS J230641.47+244055.8"]; S.RAJ.Valid || S.DECJ.Valid {
+		T.Errorf("SDSS J2306 has no position in the catalogue, but got %q %q", S.RAJ.String, S.DECJ.String)
 	}
 
 	// Values from the Polarisation table land on the same object.
@@ -349,22 +365,76 @@ func TestParseLPTCatalogue(T *testing.T) {
 	}
 }
 
-func TestPositionFromName(T *testing.T) {
-	for Name, Want := range map[string][2]string{
-		"GPM J1839-10":               {"18:39", "-10"},
-		"ASKAP J1935+2148":           {"19:35", "+21:48"},
-		"GLEAM-X J162759.5−523504.3": {"16:27:59.5", "-52:35:04.3"},
+func TestSplitParameter(T *testing.T) {
+	for H, Want := range map[string][3]string{
+		"Dispersion measure (pc cm⁻³)":                               {"Dispersion measure", "pc cm⁻³", ""},
+		"Mass (M☉) (primary)":                                        {"Mass", "M☉", "primary"},
+		"Spectral type (secondary)":                                  {"Spectral type", "", "secondary"},
+		"Orbit: semi-major axis (projected) (lsec)":                  {"Orbit: semi-major axis (projected)", "lsec", ""},
+		"Orbit: radial-velocity semi-amplitude (km s⁻¹) (secondary)": {"Orbit: radial-velocity semi-amplitude", "km s⁻¹", "secondary"},
+		"Period derivative":                                          {"Period derivative", "", ""},
+		"Log-parabolic spectrum model, power-law term":               {"Log-parabolic spectrum model, power-law term", "", ""},
 	} {
-		RA, Dec, ok := PositionFromName(Name)
-		if Name == "GPM J1839-10" {
-			if ok {
-				T.Errorf("%s has too short a name for a position, got %q %q", Name, RA, Dec)
+		Name, Unit, Component := SplitParameter(H)
+		if Got := [3]string{Name, Unit, Component}; Got != Want {
+			T.Errorf("SplitParameter(%q) = %q, want %q", H, Got, Want)
+		}
+	}
+}
+
+func TestLPTObjectPages(T *testing.T) {
+	ByName := map[string]data.LPT{}
+	for _, L := range LPTFixtures(T) {
+		ByName[L.NAME.String] = L
+	}
+	A := ByName["AR Scorpii"]
+	Find := func(L data.LPT, Parameter, Component string) []data.LPTMeasurement {
+		var Found []data.LPTMeasurement
+		for _, M := range L.MEASUREMENTS {
+			if M.PARAMETER.String == Parameter && M.COMPONENT.String == Component {
+				Found = append(Found, M)
 			}
-			continue
 		}
-		if !ok || RA != Want[0] || Dec != Want[1] {
-			T.Errorf("%s: got %q %q, want %v", Name, RA, Dec, Want)
+		return Found
+	}
+
+	// The period is in the Main table and on the object's page: one measurement, two sources.
+	P := Find(A, "Period", "")
+	if len(P) != 1 || P[0].SOURCES.String != "Main; Object page" || P[0].TEXT.String != "117 ± 1" {
+		T.Errorf("AR Sco's period: got %+v", P)
+	}
+	// Things only the object's page knows.
+	Masses := Find(A, "Mass", "primary")
+	if len(Masses) != 2 || Masses[0].UNIT.String != "M☉" || Masses[0].TEXT.String != "> 0.81" || Masses[0].QUALIFIER.String != ">" {
+		T.Errorf("AR Sco's primary mass: got %+v", Masses)
+	}
+	Orbit := Find(A, "Orbit: period", "")
+	if len(Orbit) != 1 {
+		T.Fatalf("AR Sco's orbital period: got %+v", Orbit)
+	}
+	Near(T, "orbital period", Orbit[0].VALUE, 0.14853528, 1e-12)
+	Near(T, "orbital period error", Orbit[0].ERR, 8e-8, 1e-9)
+	if Orbit[0].REF.String != "Marsh et al. (2016)" || Orbit[0].DOI.String == "" {
+		T.Errorf("the orbital period's reference: %q %q", Orbit[0].REF.String, Orbit[0].DOI.String)
+	}
+	if Prog := Find(A, "Progenitor", ""); len(Prog) == 0 || Prog[len(Prog)-1].DOI.String != "10.1038/nature18620" {
+		T.Errorf("a reference that links straight to a DOI should keep it: %+v", Prog)
+	}
+	if A.RAJ.Valid {
+		T.Errorf("AR Sco has no position in the catalogue, but got %q", A.RAJ.String)
+	}
+
+	// Confidence levels and frequency bands come along too.
+	Banded := 0
+	for _, L := range ByName {
+		for _, M := range L.MEASUREMENTS {
+			if M.FREQ_BAND.Valid || M.CONFIDENCE.Valid {
+				Banded++
+			}
 		}
+	}
+	if Banded == 0 {
+		T.Error("no measurement kept its confidence or frequency band")
 	}
 }
 

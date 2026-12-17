@@ -42,7 +42,21 @@ func HuntLPTs(ctx context.Context, T Tracks) (*Catch, error) {
 	if err != nil {
 		return nil, err
 	}
-	LPTs, err := ParseLPTCatalogue(Pages, bytes.NewReader(Refs), Base)
+	// Every object has a page of its own, with everything known about it.
+	Objects := map[string][]byte{}
+	for _, Page := range Pages {
+		for _, Href := range ObjectLinks(Page.Body) {
+			if _, ok := Objects[Href]; ok {
+				continue
+			}
+			Body, err := PounceURL(ctx, T, Base.ResolveReference(&url.URL{Path: Href}).String())
+			if err != nil {
+				return nil, err
+			}
+			Objects[Href] = Body
+		}
+	}
+	LPTs, err := ParseLPTCatalogue(Pages, Objects, bytes.NewReader(Refs), Base)
 	if err != nil {
 		return nil, err
 	}
@@ -55,6 +69,25 @@ func HuntLPTs(ctx context.Context, T Tracks) (*Catch, error) {
 		Source:  LPTURL,
 		Version: "web",
 	}, nil
+}
+
+var objectHref = regexp.MustCompile(`^/published/ulp/\d+$`)
+
+// The links to every object's own page, e.g. "/published/ulp/14".
+func ObjectLinks(Page []byte) []string {
+	Doc, err := html.Parse(bytes.NewReader(Page))
+	if err != nil {
+		return nil
+	}
+	var Links []string
+	for N := range Doc.Descendants() {
+		if N.Type == html.ElementNode && N.Data == "a" {
+			if Href := attr(N, "href"); objectHref.MatchString(Href) && !slices.Contains(Links, Href) {
+				Links = append(Links, Href)
+			}
+		}
+	}
+	return Links
 }
 
 // One table of the LPT catalogue.
@@ -233,6 +266,7 @@ var (
 	asym      = regexp.MustCompile(`^` + valueRe + ` \+(` + numRe + `)/-?(` + numRe + `)$`)
 	rangeRe   = regexp.MustCompile(`^` + valueRe + ` - ` + valueRe + `$`)
 	plain     = regexp.MustCompile(`^` + valueRe + `$`)
+	power     = regexp.MustCompile(`^(` + numRe + `)\^(` + numRe + `)$`)
 )
 
 // A number, which may be sexagesimal (then in hours or degrees).
@@ -245,7 +279,7 @@ func number(S string) (float64, bool) {
 	return F, err == nil
 }
 
-// Read a value as the LPT catalogue writes it: "117 ± 1", "(3.9 ± 0.5) × 10^-13",
+// Read a value as the LPT catalogue writes it: "117 ± 1", "(3.9 ± 0.5) × 10^-13", "10^33",
 // "< 1400", "~ 4.7", "0.40 - 9.10", "4841.94 +0.12/-0.14" or "-61:26:10.8 ± 0.2".
 func ParseLPTValue(Text string) data.LPTMeasurement {
 	M := data.LPTMeasurement{TEXT: data.SomeString(Text)}
@@ -293,6 +327,11 @@ func ParseLPTValue(Text string) data.LPTMeasurement {
 			M.LOW, M.HIGH = data.Some(Lo), data.Some(Hi)
 			M.QUALIFIER = data.SomeString("range")
 		}
+	case power.MatchString(S):
+		G := power.FindStringSubmatch(S)
+		Base, _ := strconv.ParseFloat(G[1], 64)
+		Exp, _ := strconv.ParseFloat(G[2], 64)
+		M.VALUE = data.Some(math.Pow(Base, Exp))
 	case plain.MatchString(S):
 		Set(S, "", 1)
 	}
@@ -345,45 +384,145 @@ func summaryFields(L *data.LPT, Parameter string) (*data.NullFloat, *data.NullFl
 	return nil, nil, nil
 }
 
-// "Dispersion measure (pc cm⁻³)" → "Dispersion measure", "pc cm⁻³".
-func splitHeader(H string) (string, string) {
-	if i := strings.LastIndex(H, "("); i > 0 && strings.HasSuffix(H, ")") {
-		return strings.TrimSpace(H[:i]), strings.TrimSpace(H[i+1 : len(H)-1])
+var headerGroup = regexp.MustCompile(`\s*\(([^()]*)\)`)
+
+// Split a parameter's header into its name, unit and component:
+// "Dispersion measure (pc cm⁻³)" → "Dispersion measure", "pc cm⁻³", "";
+// "Mass (M☉) (primary)" → "Mass", "M☉", "primary";
+// "Orbit: semi-major axis (projected) (lsec)" → "Orbit: semi-major axis (projected)", "lsec", "".
+// The unit is the last group that is not a component.
+func SplitParameter(H string) (Name, Unit, Component string) {
+	H = strings.Join(strings.Fields(H), " ")
+	Groups := headerGroup.FindAllStringSubmatchIndex(H, -1)
+	Drop := map[int]bool{}
+	for i := len(Groups) - 1; i >= 0; i-- {
+		G := H[Groups[i][2]:Groups[i][3]]
+		switch {
+		case G == "primary" || G == "secondary":
+			if Component == "" {
+				Component, Drop[i] = G, true
+			}
+		case Unit == "":
+			Unit, Drop[i] = G, true
+		}
+		if Unit != "" {
+			break
+		}
 	}
-	return strings.TrimSpace(H), ""
+	var B strings.Builder
+	Last := 0
+	for i, G := range Groups {
+		if Drop[i] {
+			B.WriteString(H[Last:G[0]])
+			Last = G[1]
+		}
+	}
+	B.WriteString(H[Last:])
+	return strings.TrimSpace(B.String()), Unit, Component
 }
 
-var jName = regexp.MustCompile(`J(\d{2})(\d{2})(\d{2}(?:\.\d+)?)?([+-])(\d{2})(\d{2})(\d{2}(?:\.\d+)?)?`)
-
-// Work out a rough position from a name like "GPM J1839-10" or "ASKAP J142431.2-612611".
-func PositionFromName(Name string) (string, string, bool) {
-	G := jName.FindStringSubmatch(strings.ReplaceAll(Name, "−", "-"))
-	if G == nil {
-		return "", "", false
-	}
-	RA := G[1] + ":" + G[2]
-	if G[3] != "" {
-		RA += ":" + G[3]
-	}
-	Dec := G[4] + G[5] + ":" + G[6]
-	if G[7] != "" {
-		Dec += ":" + G[7]
-	}
-	return RA, Dec, true
+// Every value of one summary parameter, and which of them the summary uses.
+type summaryText struct {
+	All  []string
+	Best int
 }
 
-// Combine every table of the LPT catalogue into one list of LPTs.
-func ParseLPTCatalogue(Pages []LPTPage, Refs io.Reader, Base *url.URL) ([]data.LPT, error) {
+// Everything Кошка learns about one LPT, while it reads the catalogue.
+type lptNotes struct {
+	LPT  *data.LPT
+	Seen map[string]int // Which measurement a parameter, component, value and reference went to.
+}
+
+// Note down a measurement, or, if the same value from the same reference was
+// already noted from another table or page, just note where else it appears.
+func (N *lptNotes) note(M data.LPTMeasurement, Source string) {
+	Clean, _ := cleanPosition(M.PARAMETER.String, M.TEXT.String)
+	Key := strings.Join([]string{M.PARAMETER.String, M.COMPONENT.String, Clean, M.REF.String}, "\x00")
+	if i, ok := N.Seen[Key]; ok {
+		Old := &N.LPT.MEASUREMENTS[i]
+		if !slices.Contains(strings.Split(Old.SOURCES.String, "; "), Source) {
+			Old.SOURCES.String += "; " + Source
+		}
+		if !Old.CONFIDENCE.Valid {
+			Old.CONFIDENCE = M.CONFIDENCE
+		}
+		if !Old.FREQ_BAND.Valid {
+			Old.FREQ_BAND = M.FREQ_BAND
+		}
+		if !Old.DOI.Valid {
+			Old.DOI, Old.TITLE = M.DOI, M.TITLE
+		}
+		if !Old.ERR_UNIT.Valid {
+			Old.ERR_UNIT = M.ERR_UNIT
+		}
+		return
+	}
+	M.SOURCES = data.SomeString(Source)
+	N.Seen[Key] = len(N.LPT.MEASUREMENTS)
+	N.LPT.MEASUREMENTS = append(N.LPT.MEASUREMENTS, M)
+}
+
+// Object pages write positions with their units: "14:24:31.40 ± 0.03 s" and
+// "-61:26:10.8 ± 0.2″". Take the units off, to read the value, and keep the
+// error's unit.
+func cleanPosition(Parameter, Text string) (Clean, ErrUnit string) {
+	Clean = Text
+	switch strings.ToLower(Parameter) {
+	case "right ascension", "declination":
+	default:
+		return Clean, ""
+	}
+	for _, U := range []string{"″", "\"", " s", "s"} {
+		if strings.HasSuffix(Clean, U) {
+			Clean = strings.TrimSpace(strings.TrimSuffix(Clean, U))
+			if strings.Contains(Clean, "±") {
+				ErrUnit = strings.TrimSpace(U)
+			}
+			break
+		}
+	}
+	return Clean, ErrUnit
+}
+
+// Describe a value: what it is, where it came from, and who reported it.
+func describe(Text, Parameter, Unit, Component string, Cites []LPTRef) data.LPTMeasurement {
+	M := data.LPTMeasurement{TEXT: data.SomeString(Text)}
+	if !strings.EqualFold(Parameter, "Progenitor") && !strings.HasPrefix(Parameter, "Spectral type") {
+		Clean, ErrUnit := cleanPosition(Parameter, Text)
+		M = ParseLPTValue(Clean)
+		M.TEXT, M.ERR_UNIT = data.SomeString(Text), data.SomeString(ErrUnit)
+	}
+	M.PARAMETER, M.UNIT, M.COMPONENT = data.SomeString(Parameter), data.SomeString(Unit), data.SomeString(Component)
+	if strings.EqualFold(Parameter, "Right ascension") && M.VALUE.Valid && strings.Contains(Text, ":") {
+		M.VALUE.Float64 *= 15 // Written in hours, kept in degrees, like the column says.
+	}
+	var Names, Titles, DOIs []string
+	for _, C := range Cites {
+		Names, Titles, DOIs = append(Names, C.Citation), append(Titles, C.Title), append(DOIs, C.DOI)
+	}
+	M.REF = data.SomeString(strings.Join(Names, "; "))
+	M.TITLE = data.SomeString(strings.Join(Titles, "; "))
+	M.DOI = data.SomeString(strings.Join(DOIs, "; "))
+	return M
+}
+
+// Combine every table of the LPT catalogue, and every object's own page, into one list of LPTs.
+// Objects maps the path of each object's page (e.g. "/published/ulp/14") to the page;
+// objects without a page get only what the tables say.
+func ParseLPTCatalogue(Pages []LPTPage, Objects map[string][]byte, Refs io.Reader, Base *url.URL) ([]data.LPT, error) {
 	References, err := ParseLPTRefs(Refs)
 	if err != nil {
 		return nil, err
 	}
+	ByCitation := map[string]LPTRef{}
+	for _, R := range References {
+		ByCitation[R.Citation] = R
+	}
+
 	var (
-		LPTs   []data.LPT
-		ByName = map[string]int{}
-		Seen   = map[string]bool{} // Parameter, value and reference: the same value often appears in more than one table.
-		RA     = map[string]data.LPTMeasurement{}
-		Dec    = map[string]data.LPTMeasurement{}
+		Notes  []*lptNotes
+		ByName = map[string]*lptNotes{}
+		Paths  = map[*lptNotes]string{}
 	)
 	for _, Page := range Pages {
 		Header, Rows, err := readCells(Page.Body)
@@ -401,105 +540,151 @@ func ParseLPTCatalogue(Pages []LPTPage, Refs io.Reader, Base *url.URL) ([]data.L
 			if Name == "" {
 				continue
 			}
-			i, ok := ByName[Name]
+			N, ok := ByName[Name]
 			if !ok {
-				L := data.LPT{NAME: data.SomeString(Name)}
+				L := &data.LPT{NAME: data.SomeString(Name)}
 				if ASCII := strings.ReplaceAll(Name, "−", "-"); ASCII != Name {
 					L.ALIASES = data.SomeString(ASCII)
 				}
 				if Link != "" {
 					L.URL = data.SomeString(Base.ResolveReference(&url.URL{Path: Link}).String())
 				}
-				i = len(LPTs)
-				ByName[Name] = i
-				LPTs = append(LPTs, L)
+				N = &lptNotes{LPT: L, Seen: map[string]int{}}
+				ByName[Name] = N
+				Notes = append(Notes, N)
+				if Link != "" {
+					Paths[N] = Link
+				}
 			}
-			L := &LPTs[i]
 			for c := 1; c < len(Row) && c < len(Header); c++ {
-				Parameter, Unit := splitHeader(Header[c])
+				Parameter, Unit, Component := SplitParameter(Header[c])
 				for _, E := range cellEntries(Row[c]) {
-					if strings.EqualFold(Parameter, "Progenitor") {
-						if !L.PROGENITOR.Valid {
-							L.PROGENITOR = data.SomeString(E.Text)
-						}
-						continue
-					}
-					M := ParseLPTValue(E.Text)
-					M.TAB, M.PARAMETER, M.UNIT = data.SomeString(Page.Name), data.SomeString(Parameter), data.SomeString(Unit)
-					if strings.EqualFold(Parameter, "Right ascension") && M.VALUE.Valid && strings.Contains(E.Text, ":") {
-						M.VALUE.Float64 *= 15 // Written in hours, kept in degrees, like the column says.
-					}
-					var Cites, Titles, DOIs []string
+					var Cites []LPTRef
 					for _, R := range E.Refs {
 						if Ref, ok := References[R]; ok {
-							Cites, Titles, DOIs = append(Cites, Ref.Citation), append(Titles, Ref.Title), append(DOIs, Ref.DOI)
+							Cites = append(Cites, Ref)
 						}
 					}
-					M.REF = data.SomeString(strings.Join(Cites, "; "))
-					M.TITLE = data.SomeString(strings.Join(Titles, "; "))
-					M.DOI = data.SomeString(strings.Join(DOIs, "; "))
-
-					Key := Name + "\x00" + Parameter + "\x00" + E.Text + "\x00" + M.REF.String
-					if Seen[Key] {
-						continue
-					}
-					Seen[Key] = true
-					L.MEASUREMENTS = append(L.MEASUREMENTS, M)
-
-					switch strings.ToLower(Parameter) {
-					case "right ascension":
-						if _, ok := RA[Name]; !ok {
-							RA[Name] = M
-						}
-					case "declination":
-						if _, ok := Dec[Name]; !ok {
-							Dec[Name] = M
-						}
-					}
-					if V, Err, Text := summaryFields(L, Parameter); V != nil {
-						if Precise(M) && (!V.Valid || MorePrecise(M, *V, *Err)) {
-							*V, *Err = M.VALUE, M.ERR
-						}
-						if Text.Valid {
-							Text.String += "; " + E.Text
-						} else {
-							*Text = data.SomeString(E.Text)
-						}
-					}
+					N.note(describe(E.Text, Parameter, Unit, Component, Cites), Page.Name)
 				}
 			}
 		}
 	}
-	if len(LPTs) == 0 {
+	if len(Notes) == 0 {
 		return nil, fmt.Errorf("found no LPTs in the LPT catalogue")
 	}
 
-	for i := range LPTs {
-		L := &LPTs[i]
-		L.ID = int64(i + 1)
-		// Positions: from the Position table, or failing that, from the name.
-		R, HasRA := RA[L.NAME.String]
-		D, HasDec := Dec[L.NAME.String]
-		RAText, DecText := strings.SplitN(R.TEXT.String, " ±", 2)[0], strings.SplitN(D.TEXT.String, " ±", 2)[0]
-		if !(HasRA && HasDec) {
-			RAText, DecText, HasRA = PositionFromName(L.NAME.String)
-			HasDec = HasRA
+	// Each object's own page: Parameter, Value, Confidence, Frequency band, Reference.
+	for _, N := range Notes {
+		Page, ok := Objects[Paths[N]]
+		if !ok {
+			continue
 		}
-		if HasRA && HasDec {
-			if Pos, err := data.PositionFromSexagesimal(RAText, strings.ReplaceAll(DecText, "−", "-")); err == nil {
-				L.Position = Pos
-				L.RAJ_ERR, L.DECJ_ERR = R.ERR, D.ERR
+		Header, Rows, err := readCells(Page)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", N.LPT.NAME.String, err)
+		}
+		if len(Header) < 5 || !strings.EqualFold(Header[0], "Parameter") || !strings.EqualFold(Header[1], "Value") {
+			return nil, fmt.Errorf("the LPT catalogue has changed: %s's page starts with %q", N.LPT.NAME.String, Header)
+		}
+		for _, Row := range Rows {
+			if len(Row) < 5 {
+				continue
+			}
+			Head, _ := textOf(Row[0])
+			Parameter, Unit, Component := SplitParameter(Head)
+			Confidence, _ := textOf(Row[2])
+			Band, _ := textOf(Row[3])
+			Citation, Link := textOf(Row[4])
+			// References link to the reference list, or straight to a DOI.
+			var Cites []LPTRef
+			if i := strings.Index(Link, "#ref_"); i >= 0 {
+				if Ref, ok := References[Link[i+1:]]; ok {
+					Cites = []LPTRef{Ref}
+				}
+			}
+			if Cites == nil && Citation != "" {
+				Ref := ByCitation[Citation]
+				Ref.Citation = Citation
+				if i := strings.Index(Link, "doi.org/"); i >= 0 {
+					Ref.DOI = Link[i+len("doi.org/"):]
+				}
+				Cites = []LPTRef{Ref}
+			}
+			for _, E := range cellEntries(Row[1]) {
+				Text := E.Text
+				if Unit != "" {
+					Text = strings.TrimSpace(strings.TrimSuffix(Text, Unit)) // "0.116 ± 0.016 kpc" → "0.116 ± 0.016".
+				}
+				M := describe(Text, Parameter, Unit, Component, Cites)
+				M.CONFIDENCE, M.FREQ_BAND = data.SomeString(Confidence), data.SomeString(Band)
+				N.note(M, "Object page")
 			}
 		}
+	}
+
+	LPTs := make([]data.LPT, len(Notes))
+	for i, N := range Notes {
+		L := N.LPT
+		L.ID = int64(i + 1)
+		var RA, Dec *data.LPTMeasurement
 		var Cites []string
-		for _, M := range L.MEASUREMENTS {
+		Texts := map[*data.NullString]*summaryText{}
+		for j := range L.MEASUREMENTS {
+			M := &L.MEASUREMENTS[j]
 			for _, C := range strings.Split(M.REF.String, "; ") {
 				if C != "" && !slices.Contains(Cites, C) {
 					Cites = append(Cites, C)
 				}
 			}
+			if M.COMPONENT.Valid {
+				continue // The summary describes the system, not its parts.
+			}
+			switch strings.ToLower(M.PARAMETER.String) {
+			case "progenitor":
+				if !L.PROGENITOR.Valid {
+					L.PROGENITOR = M.TEXT
+				}
+			case "right ascension":
+				if Precise(*M) && (RA == nil || MorePrecise(*M, RA.VALUE, RA.ERR)) {
+					RA = M
+				}
+			case "declination":
+				if Precise(*M) && (Dec == nil || MorePrecise(*M, Dec.VALUE, Dec.ERR)) {
+					Dec = M
+				}
+			}
+			if V, Err, Text := summaryFields(L, M.PARAMETER.String); V != nil {
+				T, ok := Texts[Text]
+				if !ok {
+					T = &summaryText{}
+					Texts[Text] = T
+				}
+				T.All = append(T.All, M.TEXT.String)
+				if Precise(*M) && (!V.Valid || MorePrecise(*M, *V, *Err)) {
+					*V, *Err = M.VALUE, M.ERR
+					T.Best = len(T.All) - 1
+				}
+			}
+		}
+		// Every value, as the catalogue writes it, with the one the summary uses first.
+		for Text, T := range Texts {
+			Ordered := append([]string{T.All[T.Best]}, slices.Delete(slices.Clone(T.All), T.Best, T.Best+1)...)
+			*Text = data.SomeString(strings.Join(Ordered, "; "))
+		}
+		// Positions come only from the catalogue: an object it gives no position for has none.
+		if RA != nil && Dec != nil {
+			RAText, _ := cleanPosition(RA.PARAMETER.String, RA.TEXT.String)
+			DecText, _ := cleanPosition(Dec.PARAMETER.String, Dec.TEXT.String)
+			RAText, _, _ = strings.Cut(RAText, " ±")
+			DecText, _, _ = strings.Cut(DecText, " ±")
+			if Pos, err := data.PositionFromSexagesimal(RAText, strings.ReplaceAll(DecText, "−", "-")); err == nil {
+				L.Position = Pos
+				L.RAJ_ERR, L.DECJ_ERR = RA.ERR, Dec.ERR
+			}
 		}
 		L.REFS = data.SomeString(strings.Join(Cites, "; "))
+		LPTs[i] = *L
 	}
 	return LPTs, nil
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
+	"gorm.io/gorm/schema"
 )
 
 // The litter box: every cat-alog lives in this one SQLite database, baked into the binary.
@@ -102,6 +103,12 @@ func ChooseLitter() (string, error) {
 	return unpackEmbeddedLitter()
 }
 
+// Column names are the field names, lowercased: gorm's own naming splits out
+// initialisms it knows, turning PARAMETER into pa_ram_eter.
+type Namer struct{ schema.NamingStrategy }
+
+func (Namer) ColumnName(_, Column string) string { return strings.ToLower(Column) }
+
 // Open a database quietly, the way cats do everything.
 func OpenQuietly(Path string) (*gorm.DB, error) {
 	return gorm.Open(
@@ -109,6 +116,7 @@ func OpenQuietly(Path string) (*gorm.DB, error) {
 		&gorm.Config{
 			PrepareStmt:            true,
 			SkipDefaultTransaction: true,
+			NamingStrategy:         Namer{},
 			Logger:                 logger.Default.LogMode(logger.Silent),
 		})
 }
