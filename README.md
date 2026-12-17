@@ -32,12 +32,14 @@ home page).
 | Whole Litter  | Every cat-alog at once       | All of the below                               |
 | Pulsars       | Radio pulsars                | [**ATNF Pulsar Catalogue**][atnf]              |
 | RRATs         | Rotating radio transients    | [**RRATalog**][rratalog]                       |
-| FRBs          | Fast radio bursts            | [**Transient Name Server**][tns]               |
+| FRBs          | Fast radio bursts            | [**Transient Name Server**][tns_frbs]          |
 | Magnetars     | Magnetars                    | [**McGill Online Magnetar Catalog**][mcgill]   |
-| LPTs          | Long-period radio transients | Кошка's own list, from the discovery papers    |
+| LPTs          | Long-period radio transients | [**LPT catalogue**][lpt]                       |
 
-There is no official catalog of long-period transients yet, so **Кошка** keeps its own in
-[`data/prey/lpts.csv`](data/prey/lpts.csv). Corrections and additions are very welcome!
+For LPTs, every table of the catalogue (main, polarisation and position) is combined: each
+object gets one row, using the most precise value reported for each parameter, and every
+reported value is kept, with its reference. Save a search with <kbd>Ctrl</kbd>+<kbd>S</kbd> or
+use `koshka sniff --json` to see them all.
 
 ### Usage
 
@@ -69,11 +71,11 @@ koshka nap                    # Forget the hunted cat-alogs; use the ones Кош
 koshka --help                 # Everything else.
 ```
 
-Fresh cat-alogs are kept in your cache directory (`~/.cache/koshka` on Linux). Fetching
-FRBs from the TNS needs a [**TNS bot**][tns_bot]: pass its ID, name and API key with
-`--tns-bot-id`, `--tns-bot-name` and `--tns-api-key`, or set `KOSHKA_TNS_BOT_ID`,
-`KOSHKA_TNS_BOT_NAME` and `KOSHKA_TNS_API_KEY`. Without them, `koshka hunt` leaves the FRBs
-as they are.
+Fresh cat-alogs are kept in your cache directory (`~/.cache/koshka` on Linux). The TNS asks
+everyone who downloads its list of FRBs to say who they are, so `koshka hunt` only fetches
+FRBs when you give your full name with `--tns-name` (or `KOSHKA_TNS_NAME`). If you have a TNS
+account or bot, add its ID with `--tns-id` (and `--tns-type bot` for a bot). Without a name,
+`koshka hunt` leaves the FRBs as they are.
 
 ### Development
 
@@ -81,7 +83,11 @@ as they are.
 just run          # Run the application.
 just test         # Run all the tests.
 just hairball     # Cough up a fresh data/koshka.db, the litter box baked into the binary.
+just gif          # Record koshka.gif from koshka.tape, with VHS.
 ```
+
+`just hairball` needs `KOSHKA_TNS_NAME` to restock the FRBs, and `just gif` needs
+[**VHS**][vhs].
 
 ### Preview
 
@@ -98,8 +104,9 @@ Python and developed by [**Matt Pitkin**][mattpitkin], or the entire ecosystem o
 created by the [**Charm Project**][charm], such as the [**Bubbletea**][bubbletea] library,
 [**Bubbles**][bubbles], [**Lipgloss**][lipgloss] and [**Fang**][fang]. The cat-alogs come from
 the [**ATNF Pulsar Catalogue**][atnf] (Manchester et al. 2005), the [**RRATalog**][rratalog],
-the [**Transient Name Server**][tns], and the [**McGill Online Magnetar Catalog**][mcgill]
-(Olausen & Kaspi 2014); please cite them if you use their data. I am also thankful for the amazing
+the [**Transient Name Server**][tns], the [**McGill Online Magnetar Catalog**][mcgill]
+(Olausen & Kaspi 2014), and the [**LPT catalogue**][lpt]; please cite them, and the papers
+they draw on, if you use their data. I am also thankful for the amazing
 [**bubble-table**][bubble-table] library, developed by [**Brandon Fulljames**][Evertras],
 that gave me a super easy way to display the data in beautifully formatted, paginated
 tables, right there in the terminal.
@@ -115,7 +122,9 @@ tables, right there in the terminal.
 [atnf]: https://www.atnf.csiro.au/research/pulsar/psrcat
 [rratalog]: https://rratalog.github.io/rratalog
 [tns]: https://www.wis-tns.org
-[tns_bot]: https://www.wis-tns.org/bots
+[tns_frbs]: https://www.wis-tns.org/comment/67093#comment-67093
+[lpt]: https://lpt.mwa-image-plane.cloud.edu.au/published/tables/1
+[vhs]: https://github.com/charmbracelet/vhs
 [mcgill]: https://www.physics.mcgill.ca/~pulsar/magnetar/main.html
 [fang]: https://github.com/charmbracelet/fang
 [bubbletea]: https://github.com/charmbracelet/bubbletea

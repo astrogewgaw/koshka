@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -153,6 +154,9 @@ func (P Provenance) Breed() string {
 		"lpts":      "LPT catalogue",
 	}[P.CATALOG]
 	Version := P.VERSION
+	if Date, _, ok := strings.Cut(Version, " 00:00:00"); ok {
+		Version = Date // The TNS dates its lists to the midnight they were made.
+	}
 	if Version == "web" || Version == "" {
 		Version = "fetched " + P.FETCHED.Format("2006-01-02")
 	}
