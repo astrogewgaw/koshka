@@ -266,7 +266,7 @@ func TestTheCatChangesCoats(T *testing.T) {
 	if C.Sass.Title.GetBackground() != Coats[1].Dark.Accent {
 		T.Error("a new coat should restyle the cat")
 	}
-	if Raw := C.View().Content; strings.Contains(Raw, "223;46;46") || !strings.Contains(Raw, "200;100;30") {
+	if Raw := C.View().Content; strings.Contains(Raw, "223;46;46") || !strings.Contains(Raw, "168;80;26") {
 		T.Error("a new coat should restyle everything, tables and all, leaving no koshka red behind")
 	}
 	for range len(Coats) - 1 {

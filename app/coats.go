@@ -44,7 +44,7 @@ var Coats = []Coat{
 	},
 	{
 		Name:  "tabby",
-		Dark:  pelt("#1C1208", "#C8641E", "#F5DEB3", "#5A4632"),
+		Dark:  pelt("#1C1208", "#A8501A", "#F5DEB3", "#5A4632"),
 		Light: pelt("#FFF3E0", "#F4B27A", "#4A2C12", "#E2CDB4"),
 	},
 	{
@@ -59,8 +59,50 @@ var Coats = []Coat{
 	},
 	{
 		Name:  "russian-blue",
-		Dark:  pelt("#0E1A24", "#2E8B57", "#D7E3EC", "#4A5D6E"),
+		Dark:  pelt("#0E1A24", "#24704A", "#D7E3EC", "#4A5D6E"),
 		Light: pelt("#F2F6F9", "#9FD8B5", "#1F2F3D", "#CBD6DF"),
+	},
+
+	// Coats borrowed from well-known palettes, dark flavour first.
+	{
+		Name:  "gruvbox",
+		Dark:  pelt("#282828", "#CC241D", "#EBDBB2", "#504945"),
+		Light: pelt("#FBF1C7", "#FABD2F", "#3C3836", "#D5C4A1"),
+	},
+	{
+		Name:  "nord",
+		Dark:  pelt("#2E3440", "#5E81AC", "#ECEFF4", "#434C5E"),
+		Light: pelt("#ECEFF4", "#88C0D0", "#2E3440", "#D8DEE9"),
+	},
+	{
+		Name:  "catppuccin", // Mocha, and Latte.
+		Dark:  pelt("#1E1E2E", "#8839EF", "#CDD6F4", "#45475A"),
+		Light: pelt("#EFF1F5", "#CBA6F7", "#4C4F69", "#CCD0DA"),
+	},
+	{
+		Name:  "dracula", // Dracula, and Alucard.
+		Dark:  pelt("#282A36", "#644AC9", "#F8F8F2", "#44475A"),
+		Light: pelt("#FFFBEB", "#BD93F9", "#1F1F1F", "#CFCFDE"),
+	},
+	{
+		Name:  "tokyo-night", // Night, and Day.
+		Dark:  pelt("#1A1B26", "#3D59A1", "#C0CAF5", "#3B4261"),
+		Light: pelt("#E1E2E7", "#B7C1E3", "#343B58", "#C4C8DA"),
+	},
+	{
+		Name:  "solarized",
+		Dark:  pelt("#002B36", "#DC322F", "#EEE8D5", "#073642"),
+		Light: pelt("#FDF6E3", "#B58900", "#073642", "#EEE8D5"),
+	},
+	{
+		Name:  "rose-pine", // Rosé Pine, and Dawn.
+		Dark:  pelt("#191724", "#31748F", "#E0DEF4", "#26233A"),
+		Light: pelt("#FAF4ED", "#EBBCBA", "#575279", "#DFDAD9"),
+	},
+	{
+		Name:  "kanagawa", // Wave, and Lotus.
+		Dark:  pelt("#1F1F28", "#2D4F67", "#DCD7BA", "#363646"),
+		Light: pelt("#F2ECBC", "#B5CBD2", "#545464", "#E4D794"),
 	},
 }
 
