@@ -1,0 +1,206 @@
+#CATALOGUE 2.9.0
+#
+# Catalogue produced using psrcatV2_V1 from the version 2 database
+# Number of pulsars is 4503
+#
+PSRJ     J0002+6216                    cwp+17 
+RAJ      00:02:58.17              2    cwp+17
+DECJ     +62:16:09.4              1    cwp+17
+POSEPOCH 55806                         cwp+17
+PMRA     32.5                     6    bst+23
+PMDEC    -13.7                    6    bst+23
+DM       218.6                    6    wcp+18
+F0       8.66824782740            10   cwp+17
+PEPOCH   55806                         cwp+17
+F1       -4.48354E-13             5    cwp+17
+PX       0.6                      5    bst+23
+S1400    0.022                         wu18 
+DIST_DM1 7.892                         cl02
+DIST_DM  6.357                         ymw17
+TYPE     HE[wcp+18]
+ASSOC    GRS:4FGL_J0002.8+6217[aab+22],XRS:1XSPS_J000257.6+621609[wcp+18]
+SURVEY   FermiBlind
+@-----------------------------------------------------------------
+PSRJ     J0437-4715                    jlh+93 
+# RAJ_0, nc = 0 (rbs+24 versus rhc+16).
+# Errors are >8.3e-10< [rbs+24] and >2.5e-09< [rhc+16]. Taking smallest uncertainty
+# RAJ_0, nc = 0 (rbs+24 versus rbs+24).
+# Errors are >1.7e-09< [rbs+24] and >8.3e-10< [rbs+24]. Taking smallest uncertainty
+# DECJ_0, nc = 0 (rbs+24 versus rhc+16).
+# Errors are >5.6e-10< [rbs+24] and >1.94444e-09< [rhc+16]. Taking smallest uncertainty
+# DECJ_0, nc = 0 (rbs+24 versus rbs+24).
+# Errors are >1.1e-09< [rbs+24] and >5.6e-10< [rbs+24]. Taking smallest uncertainty
+# PMRA_0, nc = 0 (rbs+24 versus rhc+16).
+# Errors are >0.0005< [rbs+24] and >0.002< [rhc+16]. Taking smallest uncertainty
+# PMRA_0, nc = 0 (rbs+24 versus rbs+24).
+# Errors are >0.0006< [rbs+24] and >0.0005< [rbs+24]. Taking smallest uncertainty
+# PMDEC_0, nc = 0 (rbs+24 versus rhc+16).
+# Errors are >0.0005< [rbs+24] and >0.002< [rhc+16]. Taking smallest uncertainty
+# PMDEC_0, nc = 0 (rbs+24 versus rbs+24).
+# Errors are >0.0007< [rbs+24] and >0.0005< [rbs+24]. Taking smallest uncertainty
+# DM_0, nc = 0 (rbs+24 versus vbv+08).
+# Errors are >3e-05< [rbs+24] and >7e-05< [vbv+08]. Taking smallest uncertainty
+# DM_0, nc = 0 (rbs+24 versus rbs+24).
+# Errors are >3e-05< [rbs+24] and >3e-05< [rbs+24]. Taking smallest uncertainty
+# F_0, nc = 0 (rbs+24 versus rhc+16).
+# Errors are >2e-13< [rbs+24] and >5e-13< [rhc+16]. Taking smallest uncertainty
+# F_1, nc = 0 (rbs+24 versus rhc+16).
+# Errors are >1.3e-21< [rbs+24] and >5e-21< [rhc+16]. Taking smallest uncertainty
+# F_0, nc = 0 (rbs+24 versus rbs+24).
+# Errors are >4e-13< [rbs+24] and >2e-13< [rbs+24]. Taking smallest uncertainty
+# F_1, nc = 0 (rbs+24 versus rbs+24).
+# Errors are >3e-21< [rbs+24] and >1.3e-21< [rbs+24]. Taking smallest uncertainty
+# PX_0, nc = 0 (mmb+23 versus rhc+16).
+# Errors are >0.05< [mmb+23] and >0.09< [rhc+16]. Taking smallest uncertainty
+# PX_0, nc = 0 (sbf+24 versus mmb+23).
+# Errors are >0.4< [sbf+24] and >0.05< [mmb+23]. Taking smallest uncertainty
+# PX_0, nc = 0 (rbs+24 versus mmb+23).
+# Errors are >0.04< [rbs+24] and >0.05< [mmb+23]. Taking smallest uncertainty
+# BINARY_0, nc = 0 (rbs+24 versus rhc+16).
+# Errors are >NULL< and >NULL<. Taking original value
+# A1_0, nc = 1 (rbs+24 versus rhc+16).
+# Errors are >3e-08< [rbs+24] and >5e-08< [rhc+16]. Taking smallest uncertainty
+# A1_0, nc = 1 (rbs+24 versus rbs+24).
+# Errors are >3e-08< [rbs+24] and >3e-08< [rbs+24]. Taking smallest uncertainty
+# ECC_0, nc = 1 (rbs+24 versus rhc+16).
+# Errors are >1.1e-09< [rbs+24] and >1.5e-09< [rhc+16]. Taking smallest uncertainty
+# ECC_0, nc = 1 (rbs+24 versus rbs+24).
+# Errors are >1e-09< [rbs+24] and >1.1e-09< [rbs+24]. Taking smallest uncertainty
+# PB_1, nc = 1 (rbs+24 versus rhc+16).
+# Errors are >1.6e-07< [rbs+24] and >6e-15< [rhc+16]. Taking smallest uncertainty
+# PB_1, nc = 1 (rbs+24 versus rhc+16).
+# Errors are >1.5e-15< [rbs+24] and >6e-15< [rhc+16]. Taking smallest uncertainty
+# PB_1, nc = 1 (rbs+24 versus rbs+24).
+# Errors are >1.9e-07< [rbs+24] and >1.5e-15< [rbs+24]. Taking smallest uncertainty
+# PB_1, nc = 1 (rbs+24 versus rbs+24).
+# Errors are >3e-15< [rbs+24] and >1.5e-15< [rbs+24]. Taking smallest uncertainty
+# OM_0, nc = 1 (rbs+24 versus rhc+16).
+# Errors are >0.012< [rbs+24] and >0.017< [rhc+16]. Taking smallest uncertainty
+# OM_1, nc = 1 (rbs+24 versus rhc+16).
+# Errors are >0.0006< [rbs+24] and >0.0013< [rhc+16]. Taking smallest uncertainty
+# OM_0, nc = 1 (rbs+24 versus rbs+24).
+# Errors are >0.013< [rbs+24] and >0.012< [rbs+24]. Taking smallest uncertainty
+# OM_1, nc = 1 (rbs+24 versus rbs+24).
+# Errors are >0.0008< [rbs+24] and >0.0006< [rbs+24]. Taking smallest uncertainty
+# T0_0, nc = 1 (rbs+24 versus rhc+16).
+# Errors are >0.00019< [rbs+24] and >0.0003< [rhc+16]. Taking smallest uncertainty
+# T0_0, nc = 1 (rbs+24 versus rbs+24).
+# Errors are >0.0002< [rbs+24] and >0.00019< [rbs+24]. Taking smallest uncertainty
+# KOM_0, nc = 1 (rbs+24 versus rhc+16).
+# Errors are >0.9< [rbs+24] and >1.2< [rhc+16]. Taking smallest uncertainty
+# KOM_0, nc = 1 (rbs+24 versus rbs+24).
+# Errors are >0.8< [rbs+24] and >0.9< [rbs+24]. Taking smallest uncertainty
+# KIN_0, nc = 1 (rbs+24 versus rhc+16).
+# Errors are >0.018< [rbs+24] and >0.04< [rhc+16]. Taking smallest uncertainty
+# KIN_0, nc = 1 (rbs+24 versus rbs+24).
+# Errors are >0.016< [rbs+24] and >0.018< [rbs+24]. Taking smallest uncertainty
+# M2_0, nc = 1 (rbs+24 versus rhc+16).
+# Errors are >0.004< [rbs+24] and >0.007< [rhc+16]. Taking smallest uncertainty
+# M2_0, nc = 1 (rbs+24 versus rbs+24).
+# Errors are >0.004< [rbs+24] and >0.004< [rbs+24]. Taking smallest uncertainty
+# SPINDX_0, nc = 0 (gbs+23 versus dhm+15).
+# Errors are >0.07< [gbs+23] and >0.02< [dhm+15]. Taking smallest uncertainty
+RAJ      04:37:15.9284039         2    rbs+24
+DECJ     -47:15:09.303707         2    rbs+24
+POSEPOCH 55486                         rbs+24
+PMRA     121.4429                 5    rbs+24
+PMDEC    -71.4715                 5    rbs+24
+ELONG    50.469059178             11   sbf+24
+ELAT     -67.873319464            5    sbf+24
+POSEPOCH 59187                         sbf+24
+PMELONG  85.96                    2    sbf+24
+PMELAT   -111.60                  2    sbf+24
+DM       2.64539                  3    rbs+24
+DMEPOCH  55486                         rbs+24
+F0       173.6879456649435        2    rbs+24
+PEPOCH   55486                         rbs+24
+F1       -1.7283626E-15           13   rbs+24
+F2       -6.1E-29                 15   rbs+24
+PX       6.43                     4    rbs+24
+RM       0.155                    18   sbm+22
+S3000    35.6                     12   dhm+15
+S400     550                      100  tbms98
+S5000    9                        3    kll+99
+S600     300                      20   tbms98
+S800     300                      50   jbv+19
+S150     870                      30   bmj+16
+S200     507                      6    xbt+17
+S700     364                      19   dhm+15
+S1400    150.2                    16   dhm+15
+S1600    115                      3    tbms98
+S944     265                      11   gbs+23
+S1429    137                      4    gbs+23
+S1625    104                      3    gbs+23
+W50      0.1410                   5    mhb+13
+W10      1.02                          ymv+11
+BINARY   T2                            rhc+16
+A1       3.36671463               3    rbs+24
+ECC      1.91805E-5               10   rbs+24
+PB       5.7410459                4    rhc+16
+PBDOT    3.7329E-12               15   rbs+24
+OM       1.358                    12   rbs+24
+OMDOT    0.0134                   6    rbs+24
+T0       54530.17223              19   rbs+24
+KOM      208.3                    8    rbs+24
+KIN      137.506                  16   rbs+24
+M2       0.224                    4    rbs+24
+SPINDX   -1.65                    2    dhm+15
+DIST_A   0.1568                   3    rhc+16
+DIST_DM1 0.139                         cl02
+DIST_DM  0.156                         ymw17
+EPHEM    DE440                         rbs+24
+CLK      BIPM(2020)                    rbs+24
+TYPE     HE[bt93],HE[aaa+09f]
+BINCOMP  He[vbv+08]
+ASSOC    GRS:4FGL_J0437.2-4715[aab+22],OPT:[bbm+95]
+SURVEY   pks70,FermiBlind,pkshl
+@-----------------------------------------------------------------
+PSRB     B0531+21                      sr68
+PSRJ     J0534+2200 
+# RAJ_0, nc = 0 (lvk+23 versus mcn71).
+# Errors are >2.9e-07< [lvk+23] and >2.08333e-05< [mcn71]. Taking smallest uncertainty
+# DECJ_0, nc = 0 (lvk+23 versus mcn71).
+# Errors are >2.8e-07< [lvk+23] and >1.66667e-05< [mcn71]. Taking smallest uncertainty
+# PMRA_0, nc = 0 (lvk+23 versus nr06).
+# Errors are >0.06< [lvk+23] and >0.8< [nr06]. Taking smallest uncertainty
+# PMDEC_0, nc = 0 (lvk+23 versus nr06).
+# Errors are >0.14< [lvk+23] and >0.8< [nr06]. Taking smallest uncertainty
+# DM_0, nc = 0 (dmo+24 versus bkk+16).
+# Errors are >NULL< [dmo+24] and >0.00024< [bkk+16]. Taking smallest uncertainty
+# Have both P and F. Choosing to keep F
+RAJ      05:34:31.93357           7    lvk+23
+DECJ     22:00:52.1927            10    lvk+23
+POSEPOCH 57680                         lvk+23
+PMRA     -11.34                   6    lvk+23
+PMDEC    2.65                     14   lvk+23
+DM       56.7712                  3    bkk+16
+DMEPOCH  56703                         bkk+16
+F0       29.9469230               10   ljg+15
+PEPOCH   48442.5                       ljg+15
+F1       -3.77535E-10             2    ljg+15
+F2       1.1147E-20               5    ljg+15
+F3       -2.73E-30                4    ljg+15
+PX       0.53                     6    lvk+23
+RM       -45.44                   8    sbg+19
+S400     646                      70   lylg95
+S400     550                      100  tbms98
+S600     211                      37   lylg95
+S150     8000                     4000 bkk+16
+S900     45                       10   lylg95
+S1400    14                       3    lylg95
+W50      3.0                           lylg95
+W10      4.7                           lylg95
+W50      2.0                           dmo+24
+W10      7.3                           dmo+24
+SPINDX   -3.1                     2    lylg95
+TAU_SC   1.455E-5                 14   kmn+15
+NGLT 40
+DIST_A   2.0                           tri68
+DIST_AMN 1.5                           tri68
+DIST_AMX 2.5                           tri68
+DIST_DM1 1.738                         cl02
+DIST_DM  1.311                         ymw17
+TYPE     HE[cdt69],HE[fhm+69],HE[hjm+70]
+ASSOC    GRS:4FGL_J0534.5+2200[aab+22],SNR:Crab[ccl+69],PWN:Crab[ccl+69],GRS:HESS_J0534+220[aab+06b]
+SURVEY   misc,FermiBlind,ar327,ar4,gb4,lotaas
+@-----------------------------------------------------------------

@@ -2,28 +2,22 @@ package app
 
 import (
 	"fmt"
-	"os"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 )
 
 // Run the application.
-func TheCatMeows() {
-	if os.Getenv("KOSHKA_DEBUG") != "" {
-		if f, err := tea.LogToFile("koshka.log", "help"); err != nil {
-			fmt.Println("Couldn't open a file for logging:", err)
-			os.Exit(1)
-		} else {
-			defer f.Close()
+func TheCatMeows(Debug bool, W Closet) error {
+	if Debug {
+		f, err := tea.LogToFile("koshka.log", "koshka")
+		if err != nil {
+			return fmt.Errorf("couldn't open a file for logging: %w", err)
 		}
+		defer f.Close()
 	}
 
-	if err := tea.NewProgram(
-		Кошка(),
-		tea.WithAltScreen(),
-		tea.WithMouseAllMotion(),
-	).Start(); err != nil {
-		fmt.Printf("The cat did not wake up. ERROR: %v", err)
-		os.Exit(1)
+	if _, err := tea.NewProgram(Кошка(W)).Run(); err != nil {
+		return fmt.Errorf("the cat did not wake up: %w", err)
 	}
+	return nil
 }
