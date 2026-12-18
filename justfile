@@ -14,8 +14,9 @@ test:
 hairball *catalogs:
     go run ./cmd/hairball {{catalogs}}
 
-# Record the preview GIF (koshka.gif) from koshka.tape.
+# Record the preview GIFs (koshka.gif and coats.gif) from koshka.tape and coats.tape.
 gif:
     go build -o koshka .
     PATH="$PWD:$PATH" vhs koshka.tape
+    PATH="$PWD:$PATH" vhs coats.tape
     rm koshka

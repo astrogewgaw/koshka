@@ -8,3 +8,6 @@
 
 # The binary.
 /koshka
+
+# Preview GIFs live on the gifs branch, recorded by CI.
+*.gif

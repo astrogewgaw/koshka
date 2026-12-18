@@ -81,11 +81,13 @@ FRBs when you give your full name with `--tns-name` (or `KOSHKA_TNS_NAME`). If y
 account or bot, add its ID with `--tns-id` (and `--tns-type bot` for a bot). Without a name,
 `koshka hunt` leaves the FRBs as they are.
 
-### Coats
+### Theming
 
-**Кошка** comes in a few coats (themes): `koshka` (the default), `tabby`, `tuxedo`, `siamese`
-and `russian-blue`. Each coat has a dark pelt and a light pelt, and the cat picks the one that
-suits your terminal's background. Press <kbd>Ctrl</kbd>+<kbd>T</kbd> to try on the next coat.
+**Кошка** comes in many coats (themes). Its own are `koshka` (the default), `tabby`, `tuxedo`,
+`siamese` and `russian-blue`. It also wears coats in the colours of some well-known palettes:
+`gruvbox`, `nord`, `catppuccin`, `dracula`, `tokyo-night`, `solarized`, `rose-pine` and
+`kanagawa`. Each coat has a dark pelt and a light pelt (Mocha and Latte for `catppuccin`, for
+example), and the cat picks the one that suits your terminal's background. Press <kbd>Ctrl</kbd>+<kbd>T</kbd> to try on the next coat.
 Use `--coat tabby` (or `KOSHKA_COAT=tabby`) to wear a coat for one run, or set one for good,
 and sew your own, in `~/.config/koshka/koshka.toml`:
 
@@ -104,23 +106,31 @@ which is painted in `text`. Colours are `#RRGGBB`, `#RGB` or ANSI numbers (0 to 
 with the name of a built-in one replaces it. `koshka coats` shows them all. The help that
 `--help` prints follows `KOSHKA_COAT` and the config file, but not `--coat`.
 
+<img
+    align="center"
+    src="https://raw.githubusercontent.com/astrogewgaw/koshka/gifs/coats.gif"
+    alt="Кошка trying on every coat"
+/>
+
 ### Development
 
 ```bash
 just run          # Run the application.
 just test         # Run all the tests.
 just hairball     # Cough up a fresh data/koshka.db, the litter box baked into the binary.
-just gif          # Record koshka.gif from koshka.tape, with VHS.
+just gif          # Record koshka.gif and coats.gif from their tapes, with VHS, to look at.
 ```
 
 `just hairball` needs `KOSHKA_TNS_NAME` to restock the FRBs, and `just gif` needs
-[**VHS**][vhs].
+[**VHS**][vhs]. You never need to commit the GIFs: on every push to `main` that touches the
+app, the data or a tape, CI records them afresh and puts them on the `gifs` branch, where the
+README finds them.
 
 ### Preview
 
 <img
     align="center"
-    src="koshka.gif"
+    src="https://raw.githubusercontent.com/astrogewgaw/koshka/gifs/koshka.gif"
     alt="Кошка Preview GIF"
 />
 

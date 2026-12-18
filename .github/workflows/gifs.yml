@@ -1,0 +1,62 @@
+# Record the preview GIFs with VHS, and keep them on the gifs branch, which holds
+# nothing else. The branch is force-pushed, so only the latest GIFs are kept, and
+# main never carries them.
+name: Strike a pose
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "data/**"
+      - "main.go"
+      - "go.mod"
+      - "go.sum"
+      - "*.tape"
+      - ".github/workflows/gifs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gifs
+  cancel-in-progress: true
+
+jobs:
+  gifs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      # Emoji (😺, 🔎) and Cyrillic (Кошка) need fonts the runner lacks.
+      - name: Fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-color-emoji fonts-noto-core
+
+      - uses: charmbracelet/vhs-action@v3
+
+      - name: Record
+        run: |
+          go build -o koshka .
+          PATH="$PWD:$PATH" vhs koshka.tape
+          PATH="$PWD:$PATH" vhs coats.tape
+
+      - name: Publish to the gifs branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir pose
+          cp koshka.gif coats.gif pose/
+          cd pose
+          git init -q -b gifs
+          git add .
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -qm ":bento: Preview GIFs for ${GITHUB_SHA::7}."
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gifs

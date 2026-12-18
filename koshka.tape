@@ -1,5 +1,6 @@
-# The Кошка preview GIF. Regenerate it with `just gif`, which needs vhs
-# (https://github.com/charmbracelet/vhs), ttyd and ffmpeg.
+# The Кошка preview GIF.
+# CI records it on every push to main (see .github/workflows/gifs.yml), and
+# `just gif` records it locally, with vhs (https://github.com/charmbracelet/vhs).
 
 Output koshka.gif
 
