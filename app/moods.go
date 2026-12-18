@@ -37,6 +37,7 @@ func (C *Cat) MoodyPaws() {
 		C.Paws.ClearSearch.SetEnabled(false)
 		C.Paws.ToggleFullHelp.SetEnabled(false)
 		C.Paws.CancelSearching.SetEnabled(true)
+		C.Paws.ChangeCoat.SetEnabled(false)
 	default:
 		C.Finder.Blur()
 		C.SetTable(C.Table().Focused(true))
@@ -51,6 +52,7 @@ func (C *Cat) MoodyPaws() {
 		C.Paws.ClearSearch.SetEnabled(Searched)
 		C.Paws.ToggleFullHelp.SetEnabled(true)
 		C.Paws.CancelSearching.SetEnabled(false)
+		C.Paws.ChangeCoat.SetEnabled(true)
 	}
 }
 

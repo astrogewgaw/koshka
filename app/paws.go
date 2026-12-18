@@ -18,6 +18,7 @@ type Paws struct {
 	ToggleFullHelp  key.Binding
 	CancelSearching key.Binding
 	SaveSearchData  key.Binding
+	ChangeCoat      key.Binding
 }
 
 func (P Paws) ShortHelp() []key.Binding {
@@ -28,6 +29,7 @@ func (P Paws) FullHelp() [][]key.Binding {
 	return [][]key.Binding{
 		{P.ToggleFullHelp, P.Quit, P.ForceQuit, P.Search, P.SaveSearchData},
 		{P.RowUp, P.RowDown, P.PrevPage, P.NextPage, P.Scroll},
-		{P.NextKitten, P.PrevKitten, P.Pounce, P.ClearSearch, P.CancelSearching},
+		// Never more than five of these are on at once, so the column fits.
+		{P.NextKitten, P.PrevKitten, P.Pounce, P.ClearSearch, P.CancelSearching, P.ChangeCoat},
 	}
 }

@@ -37,20 +37,20 @@ func (C Cat) LitterView() string {
 	var Tabs []string
 	for i, K := range C.Litter {
 		Label := K.Name()
-		Style := InactiveTabStyle
+		Style := C.Sass.InactiveTab
 		if C.Finder.Value() != "" {
 			N := C.Tables[i].TotalRows()
 			Label = fmt.Sprintf("%s (%d)", Label, N)
 			if N == 0 {
-				Style = EmptyTabStyle
+				Style = C.Sass.EmptyTab
 			}
 		}
 		if i == C.Kitten {
-			Style = ActiveTabStyle
+			Style = C.Sass.ActiveTab
 		}
 		Tabs = append(Tabs, Style.Render(Label))
 	}
-	return LitterStyle.Width(C.W).Render(lip.JoinHorizontal(lip.Top, Tabs...))
+	return C.Sass.Litter.Width(C.W).Render(lip.JoinHorizontal(lip.Top, Tabs...))
 }
 
 // Where the active cat-alog came from, e.g. "ATNF Pulsar Catalogue 2.9.0".

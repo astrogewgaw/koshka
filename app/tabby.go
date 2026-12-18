@@ -39,7 +39,8 @@ func DataIntoTable(Cat data.Catalog, Search string) ([]table.Row, error) {
 		for K, V := range Item {
 			Cells[K] = V
 		}
-		Rows = append(Rows, table.NewRow(Cells).WithStyle(TableRowNormalStyle))
+		// No style of its own: each row wears the table's, so a new coat restyles it.
+		Rows = append(Rows, table.NewRow(Cells))
 	}
 	return Rows, nil
 }
@@ -103,7 +104,7 @@ func Plural(N int, Word string) string {
 	return Word + "s"
 }
 
-func CreateEmptyTable(Cat data.Catalog) table.Model {
+func CreateEmptyTable(Cat data.Catalog, S Sass) table.Model {
 	var Cols []table.Column
 	for _, Col := range Cat.Columns() {
 		Cols = append(Cols, table.NewColumn(Col.Key, Col.Title, Col.Width))
@@ -117,21 +118,26 @@ func CreateEmptyTable(Cat data.Catalog) table.Model {
 	keys.ScrollLeft.SetKeys("shift+left")
 	keys.ScrollRight.SetKeys("shift+right")
 
-	return table.New(Cols).
+	return Restyle(table.New(Cols).
 		Focused(false).
 		WithKeyMap(keys).
 		WithPageSize(10).
-		WithBaseStyle(TableStyle).
-		HeaderStyle(TableColumnStyle).
-		HighlightStyle(TableRowSelectedStyle).
 		WithHorizontalFreezeColumnCount(1).
-		SortByAsc(Cols[0].Key())
+		SortByAsc(Cols[0].Key()), S)
+}
+
+// Dress a table in the cat's sass.
+func Restyle(T table.Model, S Sass) table.Model {
+	return T.
+		WithBaseStyle(S.Table).
+		HeaderStyle(S.TableColumn).
+		HighlightStyle(S.TableRowPick)
 }
 
 func (C *Cat) UpdateFooter() {
 	T := C.Table()
 	C.SetTable(T.WithStaticFooter(
-		TableFooterStyle.Render(
+		C.Sass.TableFooter.Render(
 			fmt.Sprintf(
 				"Pg. %d of %d | Total number of %s: %d.",
 				T.CurrentPage(),
@@ -149,7 +155,7 @@ func (C *Cat) UpdateTables(Msg SearchMsg) {
 		C.Hiss(Msg.Err)
 	}
 	for i, K := range C.Litter {
-		C.Tables[i] = CreateEmptyTable(K).WithRows(Msg.Rows[i])
+		C.Tables[i] = CreateEmptyTable(K, C.Sass).WithRows(Msg.Rows[i])
 	}
 	C.MoodyPaws()
 	C.Resize()

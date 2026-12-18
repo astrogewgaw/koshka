@@ -36,29 +36,43 @@ binary; use "koshka hunt" to fetch fresher copies from upstream.`,
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		RunE: func(Cmd *cobra.Command, _ []string) error {
-			return TheCatMeows(Debug || os.Getenv("KOSHKA_DEBUG") != "")
+			W, err := Wardrobe(CoatName)
+			if err != nil {
+				return err
+			}
+			return TheCatMeows(Debug || os.Getenv("KOSHKA_DEBUG") != "", W)
 		},
 	}
 	Root.PersistentFlags().StringVar(&data.LitterPath, "db", "", "use this litter box (SQLite database) instead of the usual one")
+	Root.PersistentFlags().StringVar(&CoatName, "coat", "", "wear this coat (theme); see \"koshka coats\" (or KOSHKA_COAT)")
 	Root.Flags().BoolVar(&Debug, "debug", false, "log to koshka.log (or set KOSHKA_DEBUG)")
-	Root.AddCommand(HuntCmd(), NapCmd(), SniffCmd())
+	Root.AddCommand(HuntCmd(), NapCmd(), SniffCmd(), CoatsCmd())
 	return Root
 }
 
 // Run the cat, and its whiskers.
 func Whiskers() error {
-	return fang.Execute(context.Background(), WhiskerCmd(), fang.WithColorSchemeFunc(Fur))
+	// The help is coloured before the flags are read, so only KOSHKA_COAT and the
+	// config file can pick its coat. A closet that won't open complains later.
+	W, _ := Wardrobe("")
+	return fang.Execute(context.Background(), WhiskerCmd(), fang.WithColorSchemeFunc(Fur(W)))
 }
 
 // The colours of the cat's fur, for help and errors.
-func Fur(C lip.LightDarkFunc) fang.ColorScheme {
-	S := fang.DefaultColorScheme(C)
-	Red, Cream := lip.Color(C1), lip.Color(C2)
-	S.Title = Red
-	S.Program = Red
-	S.Command = C(Red, Cream)
-	S.ErrorHeader = [2]color.Color{Cream, Red}
-	return S
+func Fur(W Closet) func(lip.LightDarkFunc) fang.ColorScheme {
+	return func(C lip.LightDarkFunc) fang.ColorScheme {
+		switch W.Light {
+		case "dark", "light":
+			C = lip.LightDark(W.Light == "dark")
+		}
+		Coat := W.Coat()
+		S := fang.DefaultColorScheme(C)
+		S.Title = C(Coat.Light.Text, Coat.Dark.Accent)
+		S.Program = S.Title
+		S.Command = C(Coat.Light.Text, Coat.Dark.Text)
+		S.ErrorHeader = [2]color.Color{Coat.Dark.Text, Coat.Dark.Accent}
+		return S
+	}
 }
 
 // What to hunt: the named cat-alogs, or all of them.
@@ -139,7 +153,11 @@ KOSHKA_TNS_ID=1234 KOSHKA_TNS_NAME=your_username koshka hunt frbs`,
 					return err
 				}
 			}
-			return Stalk(Cmd.Context(), Base, Out, Chosen, prey.Tracks{TNS: T}, Cmd.OutOrStdout())
+			W, err := Wardrobe(CoatName)
+			if err != nil {
+				return err
+			}
+			return Stalk(Cmd.Context(), Base, Out, Chosen, prey.Tracks{TNS: T}, Cmd.OutOrStdout(), W.Outdoors())
 		},
 	}
 	Cmd.Flags().StringVar(&T.Name, "tns-name", T.Name, "your full name, or your TNS user or bot name (or KOSHKA_TNS_NAME)")
@@ -214,6 +232,10 @@ koshka sniff J1810 --in pulsars --in magnetars`,
 				Enc.SetIndent("", "  ")
 				return Enc.Encode(Records)
 			}
+			W, err := Wardrobe(CoatName)
+			if err != nil {
+				return err
+			}
 			Rows, err := Litter.Search(Args[0])
 			if err != nil {
 				return err
@@ -221,13 +243,55 @@ koshka sniff J1810 --in pulsars --in magnetars`,
 			if len(Rows) == 0 {
 				return fmt.Errorf("the cat sniffed around, but found nothing matching %q", Args[0])
 			}
-			_, err = lip.Fprintln(Out, SniffTable(Litter, Rows))
+			_, err = lip.Fprintln(Out, SniffTable(Litter, Rows, W.Outdoors()))
 			return err
 		},
 	}
 	Cmd.Flags().BoolVar(&AsJSON, "json", false, "print full records as JSON, keyed by cat-alog")
 	Cmd.Flags().StringSliceVar(&In, "in", nil, "only sniff these cat-alogs (pulsars, rrats, frbs, magnetars, lpts)")
 	return Cmd
+}
+
+func CoatsCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "coats",
+		Short: "List the coats (themes) the cat can wear",
+		Long: `List every coat (theme) the cat can wear, with its dark and light pelts:
+ink, accent, text and muted. Pick one with --coat, KOSHKA_COAT, or a line
+like coat = "tabby" in the config file, and change coats in the TUI with
+Ctrl+T. Custom coats go in the config file too:
+
+    coat  = "midnight"
+    light = "auto"   # auto, dark or light: which pelt to show
+
+    [coats.midnight]
+    dark  = { ink = "#000000", accent = "#7AA2F7", text = "#C0CAF5", muted = "#3B4261" }
+    light = { ink = "#FFFFFF", accent = "#2E7DE9", text = "#3760BF", muted = "#A8AECB" }`,
+		Args: cobra.NoArgs,
+		RunE: func(Cmd *cobra.Command, _ []string) error {
+			W, err := Wardrobe(CoatName)
+			if err != nil {
+				return err
+			}
+			S := W.Outdoors()
+			Width := 0
+			for _, Name := range W.Names() {
+				Width = max(Width, len(Name))
+			}
+			Out := Cmd.OutOrStdout()
+			lip.Fprintln(Out, S.Quiet.Render(fmt.Sprintf("  %-*s  %-8s  %s", Width, "", "dark", "light")))
+			for i, C := range W.Coats {
+				Mark := "  "
+				if i == W.Worn {
+					Mark = "😺"
+				}
+				lip.Fprintf(Out, "%s%-*s  %s  %s\n", Mark, Width, C.Name, Swatch(C.Dark), Swatch(C.Light))
+			}
+			lip.Fprintln(Out)
+			lip.Fprintln(Out, S.Quiet.Render("Pelt: "+W.Light+" · Config: "+W.Path))
+			return nil
+		},
+	}
 }
 
 // Pick out the cat-alogs with these table names; all of them if none are named.
@@ -249,7 +313,7 @@ func PickKittens(Names []string) ([]data.Catalog, error) {
 }
 
 // Lay out sniffed rows as a table for the terminal.
-func SniffTable(Litter data.WholeLitter, Rows []data.Row) string {
+func SniffTable(Litter data.WholeLitter, Rows []data.Row, S Sass) string {
 	Cols := Litter.Columns()
 	Headers := make([]string, len(Cols))
 	for i, C := range Cols {
@@ -257,11 +321,11 @@ func SniffTable(Litter data.WholeLitter, Rows []data.Row) string {
 	}
 	T := ltable.New().
 		Border(lip.RoundedBorder()).
-		BorderStyle(lip.NewStyle().Foreground(lip.Color(C3))).
+		BorderStyle(S.Quiet).
 		Headers(Headers...).
 		StyleFunc(func(Row, Col int) lip.Style {
 			if Row == ltable.HeaderRow {
-				return TableColumnStyle.Padding(0, 1)
+				return S.TableColumn.Padding(0, 1)
 			}
 			return lip.NewStyle().Padding(0, 1)
 		})

@@ -83,7 +83,7 @@ func Screen(C Cat) string { return ansi.Strip(C.View().Content) }
 
 func Awake(T *testing.T) Cat {
 	T.Helper()
-	C := Кошка()
+	C := Кошка(Closet{Coats: Coats, Light: "auto"})
 	C = Follow(T, C, C.Init())
 	C = Poke(T, C, tea.WindowSizeMsg{Width: 120, Height: 40})
 	if C.Meow != "" {
@@ -93,7 +93,7 @@ func Awake(T *testing.T) Cat {
 }
 
 func TestTheCatStretchesBeforeSizing(T *testing.T) {
-	if !strings.Contains(Screen(Кошка()), "stretching") {
+	if !strings.Contains(Screen(Кошка(Closet{Coats: Coats, Light: "auto"})), "stretching") {
 		T.Fatal("an unsized cat should still be stretching")
 	}
 }
@@ -251,5 +251,51 @@ func TestTheCatTurnsPages(T *testing.T) {
 	C = Poke(T, C, Press(tea.KeyLeft, 0))
 	if Page(C) != 1 {
 		T.Errorf("← should go back a page, got page %d", Page(C))
+	}
+}
+
+func TestTheCatChangesCoats(T *testing.T) {
+	C := Awake(T)
+	if !strings.Contains(C.View().Content, "223;46;46") {
+		T.Fatal("the cat should start out in its koshka red")
+	}
+	C = Poke(T, C, Press('t', tea.ModCtrl))
+	if C.Closet.Coat().Name != "tabby" || C.Meow != "Now wearing the tabby coat." {
+		T.Fatalf("Ctrl+T should put on the tabby coat; wearing %q, saying %q", C.Closet.Coat().Name, C.Meow)
+	}
+	if C.Sass.Title.GetBackground() != Coats[1].Dark.Accent {
+		T.Error("a new coat should restyle the cat")
+	}
+	if Raw := C.View().Content; strings.Contains(Raw, "223;46;46") || !strings.Contains(Raw, "200;100;30") {
+		T.Error("a new coat should restyle everything, tables and all, leaving no koshka red behind")
+	}
+	for range len(Coats) - 1 {
+		C = Poke(T, C, Press('t', tea.ModCtrl))
+	}
+	if C.Closet.Worn != 0 {
+		T.Errorf("the closet should wrap round to the first coat, not %d", C.Closet.Worn)
+	}
+	if !strings.Contains(Screen(C), "Whole Litter") {
+		T.Error("the cat should still draw itself after changing coats")
+	}
+
+	// Coats are for browsing: while searching, Ctrl+T does nothing.
+	C = Poke(T, C, Press('f', tea.ModCtrl))
+	C = Poke(T, C, Press('t', tea.ModCtrl))
+	if C.Closet.Worn != 0 {
+		T.Error("Ctrl+T should not change coats while searching")
+	}
+}
+
+func TestTheCatSuitsTheTerminal(T *testing.T) {
+	C := Awake(T)
+	C = Poke(T, C, tea.BackgroundColorMsg{Color: lip.Color("#FFFFFF")})
+	if C.Dark || C.Sass.Title.GetBackground() != Coats[0].Light.Accent {
+		T.Error("on a light terminal, the cat should show its light pelt")
+	}
+	C.Closet.Light = "dark"
+	C = Poke(T, C, tea.BackgroundColorMsg{Color: lip.Color("#FFFFFF")})
+	if C.Sass.Title.GetBackground() != Coats[0].Dark.Accent {
+		T.Error(`with light = "dark", the cat should keep its dark pelt`)
 	}
 }

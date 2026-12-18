@@ -60,7 +60,8 @@ keys to move around (<kbd>Shift</kbd>+<kbd>←</kbd>/<kbd>→</kbd> to scroll wi
 <kbd>Ctrl</kbd>+<kbd>F</kbd> to search. A search runs across every cat-alog at once, and each
 tab shows how many matches it has. Press <kbd>Enter</kbd> to browse the results, and
 <kbd>Esc</kbd> to clear them. <kbd>Ctrl</kbd>+<kbd>S</kbd> saves the full records for every
-match to `koshka.json`, and <kbd>?</kbd> shows every key.
+match to `koshka.json`, <kbd>Ctrl</kbd>+<kbd>T</kbd> changes the cat's coat, and <kbd>?</kbd>
+shows every key.
 
 **Кошка** also has a few commands:
 
@@ -70,6 +71,7 @@ koshka sniff J1810 --json     # ...and get full records, as JSON.
 koshka hunt                   # Fetch fresh cat-alogs from upstream.
 koshka hunt pulsars rrats     # ...or just some of them.
 koshka nap                    # Forget the hunted cat-alogs; use the ones Кошка came with.
+koshka coats                  # List the coats (themes) the cat can wear.
 koshka --help                 # Everything else.
 ```
 
@@ -78,6 +80,29 @@ everyone who downloads its list of FRBs to say who they are, so `koshka hunt` on
 FRBs when you give your full name with `--tns-name` (or `KOSHKA_TNS_NAME`). If you have a TNS
 account or bot, add its ID with `--tns-id` (and `--tns-type bot` for a bot). Without a name,
 `koshka hunt` leaves the FRBs as they are.
+
+### Coats
+
+**Кошка** comes in a few coats (themes): `koshka` (the default), `tabby`, `tuxedo`, `siamese`
+and `russian-blue`. Each coat has a dark pelt and a light pelt, and the cat picks the one that
+suits your terminal's background. Press <kbd>Ctrl</kbd>+<kbd>T</kbd> to try on the next coat.
+Use `--coat tabby` (or `KOSHKA_COAT=tabby`) to wear a coat for one run, or set one for good,
+and sew your own, in `~/.config/koshka/koshka.toml`:
+
+```toml
+coat  = "midnight"   # Which coat to wear.
+light = "auto"       # Which pelt to show: auto, dark or light.
+
+[coats.midnight]     # A coat of your own. Leave out a pelt to use the other one for both.
+dark  = { ink = "#000000", accent = "#7AA2F7", text = "#C0CAF5", muted = "#3B4261" }
+light = { ink = "#FFFFFF", accent = "#2E7DE9", text = "#3760BF", muted = "#A8AECB" }
+```
+
+`text` is for everything you read; `accent` paints the title, the active tab and the selected
+row; `muted` is for inactive tabs and quiet borders; and `ink` is the text on the status bar,
+which is painted in `text`. Colours are `#RRGGBB`, `#RGB` or ANSI numbers (0 to 255). A coat
+with the name of a built-in one replaces it. `koshka coats` shows them all. The help that
+`--help` prints follows `KOSHKA_COAT` and the config file, but not `--coat`.
 
 ### Development
 

@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"image/color"
 
 	lip "charm.land/lipgloss/v2"
 )
@@ -15,108 +16,116 @@ const (
 	SHH = 3 // Height of the short help menu, with borders.
 )
 
-// Color scheme.
-const (
-	C0 = "#000000"
-	C1 = "#DF2E2E"
-	C2 = "#FFF7AE"
-	C3 = "#3C3C3C"
-)
+// The cat's sass: every style it draws with, groomed from one pelt.
+type Sass struct {
+	Title        lip.Style
+	SearchBar    lip.Style
+	SearchText   lip.Style
+	SearchPrompt lip.Style
+	Cursor       color.Color
+	Spinner      lip.Style
+	Console      lip.Style
+	Table        lip.Style
+	TableColumn  lip.Style
+	TableRowPick lip.Style
+	TableFooter  lip.Style
+	Help         lip.Style
+	Comments     lip.Style
+	Litter       lip.Style
+	ActiveTab    lip.Style
+	InactiveTab  lip.Style
+	EmptyTab     lip.Style
+	MoodyBar     lip.Style
+	Moody        lip.Style
+	Quiet        lip.Style // Things that can wait, and quiet borders.
+}
 
-var (
-	KoshkaStyle = lip.NewStyle().Padding(1, 2, 1, 2)
-
-	TitleStyle = lip.NewStyle().
+// Groom the cat: build every style from a pelt.
+func Groom(P Pelt) Sass {
+	S := Sass{
+		Title: lip.NewStyle().
 			Bold(true).
 			Padding(0, 1).
 			Margin(1, 1, 1, 1).
-			Foreground(lip.Color(C2)).
-			Background(lip.Color(C1))
+			Foreground(P.Text).
+			Background(P.Accent),
 
-	DescStyle = lip.NewStyle().
-			Italic(true).
-			Margin(0, 0, 1, 0).
-			Padding(0, 1, 0, 2).
-			Foreground(lip.Color(C2))
-
-	SearchBarStyle = lip.NewStyle().
+		SearchBar: lip.NewStyle().
 			BorderStyle(lip.RoundedBorder()).
-			BorderForeground(lip.Color(C2))
+			BorderForeground(P.Text),
 
-	SearchTextStyle   = lip.NewStyle()
-	SearchPromptStyle = lip.NewStyle()
-	SearchCursorColor = lip.Color(C1)
-	ActiveDotStyle    = lip.NewStyle()
-	InactiveDotStyle  = lip.NewStyle()
-	SpinnerStyle      = lip.NewStyle().Foreground(lip.Color(C1))
+		SearchText:   lip.NewStyle().Foreground(P.Text),
+		SearchPrompt: lip.NewStyle().Foreground(P.Text),
+		Cursor:       P.Accent,
+		Spinner:      lip.NewStyle().Foreground(P.Accent),
 
-	ConsoleStyle = lip.NewStyle().
-			Foreground(lip.Color(C2)).
-			BorderForeground(lip.Color(C2)).
-			BorderStyle(lip.RoundedBorder())
+		Console: lip.NewStyle().
+			Foreground(P.Text).
+			BorderForeground(P.Text).
+			BorderStyle(lip.RoundedBorder()),
 
-	TableStyle = lip.NewStyle().
-			Foreground(lip.Color(C2)).
-			BorderForeground(lip.Color(C2))
+		Table: lip.NewStyle().
+			Foreground(P.Text).
+			BorderForeground(P.Text),
 
-	TableColumnStyle = lip.NewStyle().
-				Bold(true).
-				Align(lip.Center).
-				Foreground(lip.Color(C2))
+		TableColumn: lip.NewStyle().
+			Bold(true).
+			Align(lip.Center).
+			Foreground(P.Text),
 
-	TableRowNormalStyle = lip.NewStyle().
-				Foreground(lip.Color(C2))
+		TableRowPick: lip.NewStyle().
+			Bold(true).
+			Background(P.Accent).
+			Foreground(P.Text),
 
-	TableRowSelectedStyle = lip.NewStyle().
-				Bold(true).
-				Background(lip.Color(C1)).
-				Foreground(lip.Color(C2))
+		TableFooter: lip.NewStyle().
+			Bold(true).
+			Foreground(P.Text),
 
-	TableFooterStyle = lip.NewStyle().
-				Bold(true).
-				Foreground(lip.Color(C2))
-
-	HelpStyle = lip.NewStyle().
+		Help: lip.NewStyle().
 			BorderStyle(lip.RoundedBorder()).
-			BorderForeground(lip.Color(C3))
+			BorderForeground(P.Muted),
 
-	CommentsStyle = lip.NewStyle().
-			Foreground(lip.Color(C2)).
-			BorderForeground(lip.Color(C2)).
-			BorderStyle(lip.RoundedBorder())
+		Comments: lip.NewStyle().
+			Foreground(P.Text).
+			BorderForeground(P.Text).
+			BorderStyle(lip.RoundedBorder()),
 
-	LitterStyle = lip.NewStyle().Padding(0, 1)
+		Litter: lip.NewStyle().Padding(0, 1),
 
-	ActiveTabStyle = lip.NewStyle().
+		ActiveTab: lip.NewStyle().
 			Bold(true).
 			Padding(0, 1).
 			Margin(0, 1, 0, 0).
-			Foreground(lip.Color(C2)).
-			Background(lip.Color(C1))
+			Foreground(P.Text).
+			Background(P.Accent),
 
-	InactiveTabStyle = lip.NewStyle().
-				Padding(0, 1).
-				Margin(0, 1, 0, 0).
-				Foreground(lip.Color(C2)).
-				Background(lip.Color(C3))
-
-	EmptyTabStyle = lip.NewStyle().
+		InactiveTab: lip.NewStyle().
 			Padding(0, 1).
 			Margin(0, 1, 0, 0).
-			Foreground(lip.Color(C3))
+			Foreground(P.Text).
+			Background(P.Muted),
 
-	MoodyBarStyle = lip.NewStyle().
-			Foreground(lip.Color(C0)).
-			Background(lip.Color(C2))
-
-	MoodyStyle = lip.NewStyle().
-			Inherit(MoodyBarStyle).
-			Italic(true).
+		EmptyTab: lip.NewStyle().
 			Padding(0, 1).
-			Align(lip.Center)
-)
+			Margin(0, 1, 0, 0).
+			Foreground(P.Muted),
 
-func (C Cat) TitleBar() string { return TitleStyle.Render(C.Name) }
+		MoodyBar: lip.NewStyle().
+			Foreground(P.Ink).
+			Background(P.Text),
+
+		Quiet: lip.NewStyle().Foreground(P.Muted),
+	}
+	S.Moody = lip.NewStyle().
+		Inherit(S.MoodyBar).
+		Italic(true).
+		Padding(0, 1).
+		Align(lip.Center)
+	return S
+}
+
+func (C Cat) TitleBar() string { return C.Sass.Title.Render(C.Name) }
 
 func (C Cat) TableView() string {
 	var txt string
@@ -136,7 +145,7 @@ func (C Cat) TableView() string {
 		txt = fmt.Sprintf("No %s found.", C.Kitty().Noun())
 	}
 
-	return ConsoleStyle.Render(
+	return C.Sass.Console.Render(
 		lip.Place(
 			W,
 			H,
@@ -146,7 +155,7 @@ func (C Cat) TableView() string {
 }
 
 func (C Cat) FinderView() string {
-	return SearchBarStyle.
+	return C.Sass.SearchBar.
 		Width(C.W).
 		Render(C.Finder.View())
 }
@@ -156,7 +165,7 @@ func (C Cat) HelpView() string {
 	W := max(C.W-C.LegendWidth(), 0)
 	H := C.Help
 	H.SetWidth(max(W-2*BS, 0))
-	return HelpStyle.
+	return C.Sass.Help.
 		Height(FHH).
 		Width(W).
 		Render(H.View(C.Paws))
@@ -172,7 +181,7 @@ func (C Cat) LegendWidth() int {
 }
 
 func (C Cat) CommentsView() string {
-	return CommentsStyle.
+	return C.Sass.Comments.
 		Height(FHH).
 		Align(lip.Right).
 		Padding(0, 1).
@@ -181,12 +190,12 @@ func (C Cat) CommentsView() string {
 }
 
 func (C Cat) MoodyBar() string {
-	return MoodyBarStyle.
+	return C.Sass.MoodyBar.
 		Width(C.W).
 		Render(
 			lip.JoinHorizontal(
 				lip.Top,
-				MoodyStyle.
+				C.Sass.Moody.
 					Width(C.W).
 					Render(C.MoodText())))
 }

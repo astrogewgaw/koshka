@@ -10,19 +10,18 @@ import (
 	"github.com/astrogewgaw/koshka/data/prey"
 
 	tea "charm.land/bubbletea/v2"
-	lip "charm.land/lipgloss/v2"
 )
 
 // The cat stalks its prey: hunt cat-alogs, showing how each hunt is going.
-func Stalk(ctx context.Context, Base, Out string, Chosen []prey.Hunter, T prey.Tracks, W io.Writer) error {
+func Stalk(ctx context.Context, Base, Out string, Chosen []prey.Hunter, T prey.Tracks, W io.Writer, Sass Sass) error {
 	if !IsTerminal(W) {
 		return StalkQuietly(ctx, Base, Out, Chosen, T, W)
 	}
 
 	ctx, Cancel := context.WithCancel(ctx)
 	defer Cancel()
-	S := Stalker{Hunters: Chosen, Events: map[string]prey.Event{}, Cancel: Cancel}
-	S.Spinner = spinner.New(spinner.WithSpinner(spinner.Dot), spinner.WithStyle(SpinnerStyle))
+	S := Stalker{Hunters: Chosen, Events: map[string]prey.Event{}, Cancel: Cancel, Sass: Sass}
+	S.Spinner = spinner.New(spinner.WithSpinner(spinner.Dot), spinner.WithStyle(Sass.Spinner))
 	P := tea.NewProgram(S, tea.WithOutput(W), tea.WithContext(ctx))
 
 	Done := make(chan error, 1)
@@ -91,6 +90,7 @@ type Stalker struct {
 	Spinner spinner.Model
 	Cancel  context.CancelFunc
 	Done    bool
+	Sass    Sass
 }
 
 func (S Stalker) Init() tea.Cmd { return S.Spinner.Tick }
@@ -121,7 +121,7 @@ func (S Stalker) View() tea.View {
 		E, Started := S.Events[H.Catalog]
 		switch {
 		case !Started:
-			Lines = append(Lines, lip.NewStyle().Foreground(lip.Color(C3)).Render("  Waiting to stalk "+H.Name+"..."))
+			Lines = append(Lines, S.Sass.Quiet.Render("  Waiting to stalk "+H.Name+"..."))
 		case !E.Done:
 			Lines = append(Lines, S.Spinner.View()+" "+Tally(E))
 		default:

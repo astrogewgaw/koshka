@@ -13,25 +13,29 @@ import (
 	lip "charm.land/lipgloss/v2"
 )
 
-func CreateFinder() textinput.Model {
+func CreateFinder(S Sass) textinput.Model {
 	tx := textinput.New()
 	tx.Prompt = "❯ "
 	tx.CharLimit = 50
-	tx.SetStyles(textinput.Styles{
+	tx.SetStyles(FinderStyles(S))
+	return tx
+}
+
+func FinderStyles(S Sass) textinput.Styles {
+	return textinput.Styles{
 		Focused: textinput.StyleState{
-			Text:   SearchTextStyle,
-			Prompt: SearchPromptStyle,
+			Text:   S.SearchText,
+			Prompt: S.SearchPrompt,
 		},
 		Blurred: textinput.StyleState{
-			Text:   SearchTextStyle,
-			Prompt: SearchPromptStyle,
+			Text:   S.SearchText,
+			Prompt: S.SearchPrompt,
 		},
 		Cursor: textinput.CursorStyle{
-			Color: SearchCursorColor,
+			Color: S.Cursor,
 			Blink: true,
 		},
-	})
-	return tx
+	}
 }
 
 func CreatePaws() Paws {
@@ -51,6 +55,7 @@ func CreatePaws() Paws {
 		ToggleFullHelp:  key.NewBinding(key.WithKeys("?"), key.WithHelp("?", "Toggle full help.")),
 		CancelSearching: key.NewBinding(key.WithKeys("esc"), key.WithHelp("Esc", "Cancel search.")),
 		SaveSearchData:  key.NewBinding(key.WithKeys("ctrl+s"), key.WithHelp("Ctrl+S", "Save your search.")),
+		ChangeCoat:      key.NewBinding(key.WithKeys("ctrl+t"), key.WithHelp("Ctrl+T", "Change coat.")),
 	}
 }
 
@@ -69,6 +74,10 @@ type Cat struct {
 	Tables    []table.Model     // One table per tab.
 	Pedigrees map[string]string // Where each cat-alog came from.
 
+	Closet Closet // Every coat the cat owns, and which one it wears.
+	Dark   bool   // Is the terminal dark? Assumed so, until it says otherwise.
+	Sass   Sass   // The styles of the pelt on show.
+
 	Mood   Mood
 	Paws   Paws
 	Help   help.Model
@@ -76,7 +85,8 @@ type Cat struct {
 }
 
 // The default application state.
-func Кошка() Cat {
+func Кошка(W Closet) Cat {
+	S := Groom(W.Pelt(true))
 	C := Cat{
 		Name:    "Кошка",
 		Author:  "Ujjwal Panda",
@@ -84,13 +94,17 @@ func Кошка() Cat {
 
 		Litter: CreateLitter(),
 
+		Closet: W,
+		Dark:   true,
+		Sass:   S,
+
 		Mood:   Browsing,
 		Help:   help.New(),
 		Paws:   CreatePaws(),
-		Finder: CreateFinder(),
+		Finder: CreateFinder(S),
 	}
 	for _, K := range C.Litter {
-		C.Tables = append(C.Tables, CreateEmptyTable(K))
+		C.Tables = append(C.Tables, CreateEmptyTable(K, S))
 	}
 	C.MoodyPaws()
 	return C
@@ -102,7 +116,31 @@ type HissMsg struct{ Err error }
 func (C *Cat) Hiss(err error) { C.Meow = "Hiss! " + err.Error() }
 
 // Fetch every row of every cat-alog, off the main loop.
-func (C Cat) Init() tea.Cmd { return tea.Batch(ApplySearch(&C), SniffPedigrees(C.Litter)) }
+// If the cat may change its pelt to suit the terminal, ask what the terminal looks like.
+func (C Cat) Init() tea.Cmd {
+	Cmds := []tea.Cmd{ApplySearch(&C), SniffPedigrees(C.Litter)}
+	if C.Closet.Light == "auto" {
+		Cmds = append(Cmds, tea.RequestBackgroundColor)
+	}
+	return tea.Batch(Cmds...)
+}
+
+// Put on the right pelt of the coat being worn, and restyle everything.
+func (C *Cat) Regroom() {
+	C.Sass = Groom(C.Closet.Pelt(C.Dark))
+	for i := range C.Tables {
+		C.Tables[i] = Restyle(C.Tables[i], C.Sass)
+	}
+	C.Finder.SetStyles(FinderStyles(C.Sass))
+	C.UpdateFooter()
+}
+
+// Try on the next coat in the closet.
+func (C *Cat) ChangeCoat() {
+	C.Closet.Worn = (C.Closet.Worn + 1) % len(C.Closet.Coats)
+	C.Regroom()
+	C.Meow = fmt.Sprintf("Now wearing the %s coat.", C.Closet.Coat().Name)
+}
 
 func (C Cat) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmds []tea.Cmd
@@ -122,6 +160,9 @@ func (C Cat) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return C, tea.Quit
 		case key.Matches(msg, C.Paws.SaveSearchData):
 			return C, SaveSearch(&C)
+		case key.Matches(msg, C.Paws.ChangeCoat):
+			C.ChangeCoat()
+			return C, nil
 		case key.Matches(msg, C.Paws.NextKitten):
 			C.Wander(+1)
 			return C, nil
@@ -134,6 +175,10 @@ func (C Cat) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return C, nil
 	case SavedMsg:
 		C.Meow = fmt.Sprintf("Purr-served %d %s → %s", msg.Count, Plural(msg.Count, "object"), msg.Path)
+		return C, nil
+	case tea.BackgroundColorMsg:
+		C.Dark = msg.IsDark()
+		C.Regroom()
 		return C, nil
 	case PedigreeMsg:
 		C.Pedigrees = msg
