@@ -2,7 +2,7 @@
 <img
     alt="Кошка"
     align="center"
-    src="https://raw.githubusercontent.com/astrogewgaw/logos/main/rasters/koshka.png"
+    src="https://raw.githubusercontent.com/astrogewgaw/logos/main/koshka/koshka.png"
 />
 <br/>
 <h3>Meow-ster of cat-alogs 🐱 !</h3>
